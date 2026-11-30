@@ -12,8 +12,8 @@
       "metro": 7.5
     },
     "tier_note": "Rural = 3-mi pop under 5,000 (10.5%). Secondary = 5,000–50,000 (9%). Metro = over 50,000 (7.5%).",
-    "overall_ppl": 75781,
-    "overall_ppl_note": "Last-resort pad count = ask ÷ $75,781 overall median price/pad when pads and unit counts are both unknown."
+    "overall_ppl": 75000,
+    "overall_ppl_note": "Last-resort pad count = ask ÷ $75,000 overall median price/pad when pads and unit counts are both unknown."
   },
   "rmh_source": {
     "label": "RealMobileHomes state average lot rent (listed parks, 2026)",
@@ -2326,9 +2326,9 @@
       ]
     },
     "GA|secondary": {
-      "cap": 8.07,
-      "n": 8,
-      "source": "Median listed cap of 8 on-market MHP(s) in GA (secondary 3-mi pop tier).",
+      "cap": 8.1,
+      "n": 9,
+      "source": "Median listed cap of 9 on-market MHP(s) in GA (secondary 3-mi pop tier).",
       "comps": [
         {
           "id": 2617638,
@@ -2386,6 +2386,17 @@
           "price": 900000.0
         },
         {
+          "id": 2681533,
+          "name": "110 Custer Ave",
+          "city": "Eatonton",
+          "state": "GA",
+          "cap": 9.0,
+          "url": "https://www.crexi.com/properties/2681533/georgia-110-custer-ave-eatonton-ga-31024-2400",
+          "pop3": 6782,
+          "tier": "secondary",
+          "price": 1200000.0
+        },
+        {
           "id": 2428630,
           "name": "Pinederosa Park MHP",
           "city": "Hephzibah",
@@ -2406,17 +2417,6 @@
           "pop3": 8221,
           "tier": "secondary",
           "price": 2700000.0
-        },
-        {
-          "id": 2299707,
-          "name": "Adel Manufactured Housing Community",
-          "city": "Adel",
-          "state": "GA",
-          "cap": 5.22,
-          "url": "https://www.crexi.com/properties/2299707/georgia-adel-manufactured-housing-community",
-          "pop3": 5030,
-          "tier": "secondary",
-          "price": 1250000.0
         }
       ]
     },
@@ -3661,9 +3661,9 @@
       ]
     },
     "GA": {
-      "cap": 8.1,
-      "n": 9,
-      "source": "Median listed cap of 9 on-market MHP(s) in GA.",
+      "cap": 8.55,
+      "n": 10,
+      "source": "Median listed cap of 10 on-market MHP(s) in GA.",
       "comps": [
         {
           "id": 2617638,
@@ -3732,6 +3732,17 @@
           "price": 900000.0
         },
         {
+          "id": 2681533,
+          "name": "110 Custer Ave",
+          "city": "Eatonton",
+          "state": "GA",
+          "cap": 9.0,
+          "url": "https://www.crexi.com/properties/2681533/georgia-110-custer-ave-eatonton-ga-31024-2400",
+          "pop3": 6782,
+          "tier": "secondary",
+          "price": 1200000.0
+        },
+        {
           "id": 2428630,
           "name": "Pinederosa Park MHP",
           "city": "Hephzibah",
@@ -3741,17 +3752,6 @@
           "pop3": null,
           "tier": "secondary",
           "price": 1900000.0
-        },
-        {
-          "id": 2737086,
-          "name": "Milam Bridge MHP",
-          "city": "Euharlee",
-          "state": "GA",
-          "cap": 8.01,
-          "url": "https://www.crexi.com/properties/2737086/georgia-milam-bridge-mhp",
-          "pop3": 8221,
-          "tier": "secondary",
-          "price": 2700000.0
         }
       ]
     },
@@ -4273,9 +4273,9 @@
   },
   "state_ppl": {
     "GA": {
-      "ppl": 57143,
-      "n": 7,
-      "source": "Median asking price per pad from 7 buy-box / saved MHP(s) in GA."
+      "ppl": 49405,
+      "n": 8,
+      "source": "Median asking price per pad from 8 buy-box / saved MHP(s) in GA."
     },
     "TX": {
       "ppl": 86886,
@@ -5952,6 +5952,17 @@
       "pop3": 27770,
       "tier": "secondary",
       "price": 1899900.0
+    },
+    {
+      "id": 2681533,
+      "name": "110 Custer Ave",
+      "city": "Eatonton",
+      "state": "GA",
+      "cap": 9.0,
+      "url": "https://www.crexi.com/properties/2681533/georgia-110-custer-ave-eatonton-ga-31024-2400",
+      "pop3": 6782,
+      "tier": "secondary",
+      "price": 1200000.0
     },
     {
       "id": 1937028,
