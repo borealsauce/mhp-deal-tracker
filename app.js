@@ -1,6 +1,7 @@
 const DATA_URL = "data/listings.json";
 const SAVED_URL = "data/saved.json";
 const EST_URL = "data/est_inputs.json";
+const POH_POOL_URL = "data/poh_pool.json";
 const LS = {
   status: "mhpDealTracker.status.v1",
   chase: "mhpDealTracker.chase.v1",
@@ -20,6 +21,7 @@ const LS = {
   deleted: "mhpDealTracker.deleted.v1",
   showDeleted: "mhpDealTracker.showDeleted.v1",
   value: "mhpDealTracker.valueOverride.v1",
+  pohCity: "mhpDealTracker.pohCityOnly.v1",
 };
 
 const GROUPS = {
@@ -28,6 +30,7 @@ const GROUPS = {
   missing_info: { label: "Missing info — chase broker", color: "#C05621", pill: "miss", short: "Missing info" },
   saved_mhp: { label: "Crexi saved — MHP", color: "#12875A", pill: "sf", short: "Saved MHP" },
   saved_nnn: { label: "Crexi saved — NNN", color: "#6B4C9A", pill: "nnn", short: "Saved NNN" },
+  poh_pool: { label: "Wider Crexi pool", color: "#7C3AED", pill: "pool", short: "Wider pool" },
 };
 
 const MAIN_STATUS = ["", "Interested", "Contacted", "Pass"];
@@ -122,6 +125,7 @@ let showMap = true;
 let onlyOnMap = false;
 let lastMapIdKey = "";
 let showDeleted = false;
+let pohCityOnly = false;
 let selectedKeys = new Set();
 let toastTimer = null;
 let lastDeleted = [];
@@ -177,7 +181,7 @@ function listingKey(row) {
 }
 function findRow(id) {
   const k = String(id);
-  const lists = [DATA.listings || [], DATA.saved || []];
+  const lists = [DATA.listings || [], DATA.saved || [], DATA.pohPool || []];
   for (const list of lists) {
     const hit = list.find(x => String(x.id) === k);
     if (hit) return hit;
@@ -397,6 +401,70 @@ function pohShare(row) {
   if (toh != null && poh != null && toh + poh > 0) return poh / (toh + poh);
   return null;
 }
+/* ---------- POH + all city services ----------
+   Match = park-owned homes > 0 (or listing states POH exist but count unknown:
+   poh_present) AND city/public water AND city/public sewer (no well, septic,
+   lagoon, and sewer not merely "not stated"). Unknown POH or utilities = no match. */
+const EXCLUDED_STATES_POH = { CA: 1, ME: 1, NH: 1, VT: 1, MA: 1, RI: 1, CT: 1, NY: 1, NJ: 1, PA: 1 };
+
+function cityServicesStatus(row) {
+  if (row && row.city_services === true) return "city";
+  const u = (row && row.utilities || "").trim();
+  const l = u.toLowerCase();
+  if (!l || l === "n/a" || /^n\/a\s*\(/.test(l) || /source not stated/.test(l) || /type not stated/.test(l) || /central utilities/.test(l)) {
+    return "unknown";
+  }
+  const privateWater = /\bwell\b|private well/.test(l);
+  const privateSewer = /septic|lagoon/.test(l);
+  const sewerMissing = /sewer not stated/.test(l);
+  const both = /city water\s*[&/]\s*(city\s*)?sewer|municipal water\s*[&/]\s*sewer|public water\s*[&/]\s*sewer|all public utilities|all municipal utilities|city utilities|all public water\s*[&/]\s*sewer|city of .+\s*\+\s*.*sewer|city water\s*\/\s*sewer/.test(l);
+  const water = /city water|municipal water|public water|county water|all public|all municipal|city utilities|city\/county water|city of /.test(l);
+  const sewer = /city sewer|municipal.*sewer|public sewer|county sewer|& sewer|and sewer|all public|all municipal|city utilities|public water\s*[&/]\s*sewer/.test(l);
+  if (privateWater || privateSewer) return "private";
+  if (both || (water && sewer && !sewerMissing)) return "city";
+  if (water || sewer) return "partial";
+  return "unknown";
+}
+
+function pohStatus(row) {
+  const facts = listingFacts(row);
+  const poh = typeof (row && row.poh) === "number" ? row.poh : (typeof facts.poh === "number" ? facts.poh : null);
+  if (poh != null) return poh > 0 ? "yes" : "no";
+  if (row && row.poh_present === true) return "yes";
+  return "unknown";
+}
+
+function isPohCityMatch(row) {
+  if (EXCLUDED_STATES_POH[String((row && row.state) || "").toUpperCase()]) return false;
+  return pohStatus(row) === "yes" && cityServicesStatus(row) === "city";
+}
+
+function isPohCityUnknown(row) {
+  if (isPohCityMatch(row)) return false;
+  const p = pohStatus(row), c = cityServicesStatus(row);
+  if (p === "no" || c === "private") return false;
+  return p === "unknown" || c === "unknown" || c === "partial";
+}
+
+function dedupeById(list) {
+  const seen = new Set();
+  const out = [];
+  (list || []).forEach(r => {
+    const k = listingKey(r);
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(r);
+  });
+  return out;
+}
+
+/* POH Parks tab: tracker listings + Crexi Saved MHP + wider Crexi pool, deduped,
+   CA and Northeast removed, only POH + city-services matches. */
+function pohParksUniverse() {
+  const all = dedupeById([].concat(DATA.listings || [], (DATA.saved || []).filter(x => x.saved_group === "MHP"), DATA.pohPool || []));
+  return all.filter(x => !EXCLUDED_STATES_POH[String(x.state || "").toUpperCase()]);
+}
+
 function tohShareApprox(row) {
   const facts = listingFacts(row);
   const toh = typeof row.toh === "number" ? row.toh : (typeof facts.toh === "number" ? facts.toh : null);
@@ -760,11 +828,13 @@ function esc(s) {
 
 function defaultCols() {
   if (tab === "missing_info") return MISS_COLS.slice();
+  if (tab === "poh_parks") return MAIN_COLS.slice();
   if (tab === "crexi_saved") return SAVED_COLS.slice();
   return MAIN_COLS.slice();
 }
 function orderKey() {
   if (tab === "missing_info") return "miss";
+  if (tab === "poh_parks") return "poh";
   if (tab === "crexi_saved") return "saved";
   return "main";
 }
@@ -804,7 +874,9 @@ function tabListings(list) {
 }
 
 function activeUniverse() {
-  return tab === "crexi_saved" ? (DATA.saved || []) : DATA.listings;
+  if (tab === "crexi_saved") return DATA.saved || [];
+  if (tab === "poh_parks") return pohParksUniverse();
+  return DATA.listings;
 }
 
 function savedGroupValue() {
@@ -828,6 +900,8 @@ function filterCore() {
     list = (DATA.saved || []).slice();
     const g = savedGroupValue();
     if (g) list = list.filter(x => x.saved_group === g);
+  } else if (tab === "poh_parks") {
+    list = pohParksUniverse().filter(isPohCityMatch);
   } else {
     list = tabListings(DATA.listings.slice());
     if (onlyNew) list = list.filter(x => x.is_new);
@@ -837,6 +911,7 @@ function filterCore() {
   if (pmax != null) list = list.filter(x => x.price != null && x.price <= pmax);
   if (showDeleted) list = list.filter(isDeleted);
   else list = list.filter(x => !isDeleted(x));
+  if (pohCityOnly && tab !== "poh_parks") list = list.filter(isPohCityMatch);
   if (q) {
     list = list.filter(x => {
       const blob = [x.name, x.city, x.state, x.note, getNotes(x), x.sf_terms, x.broker_name, x.brokerage, x.utilities, x.property_type, x.saved_group, (x.missing_fields||[]).join(" "), x.toh, x.poh].join(" ").toLowerCase();
@@ -1729,6 +1804,9 @@ function renderCounts() {
   setTxt("n-miss", n("missing_info"));
   const savedCount = (DATA.saved || []).filter(x => !isDeleted(x)).length;
   setTxt("n-saved", savedCount);
+  const tabBase = filterCoreIgnoringPoh();
+  setTxt("n-pohcity", tabBase.filter(isPohCityMatch).length);
+  setTxt("n-pohparks", pohParksUniverse().filter(x => !isDeleted(x)).filter(isPohCityMatch).length);
   const hdr = byId("hdr-counts");
   if (hdr) {
     hdr.innerHTML =
@@ -1851,7 +1929,13 @@ function applyCardSize() {
 }
 
 function renderToolbarState() {
-  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+  document.querySelectorAll(".tab[data-tab]").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+  const pohBtn = byId("pohCityBtn");
+  if (pohBtn) {
+    const on = tab === "poh_parks" || pohCityOnly;
+    pohBtn.classList.toggle("active", on);
+    pohBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
   const viewCards = byId("viewCards"); if (viewCards) viewCards.classList.toggle("active", view === "cards");
   const viewTable = byId("viewTable"); if (viewTable) viewTable.classList.toggle("active", view === "table");
   const modeMulti = byId("modeMulti"); if (modeMulti) modeMulti.classList.toggle("active", sortMode === "multi");
@@ -1897,6 +1981,14 @@ function render() {
   updateMap(core);
 }
 
+/* Rows of the current tab after the other filters (search, state, price, deleted)
+   but before the POH + City services toggle, so the toggle's count is stable. */
+function filterCoreIgnoringPoh() {
+  const keep = pohCityOnly;
+  pohCityOnly = false;
+  try { return filterCore(); } finally { pohCityOnly = keep; }
+}
+
 function fillStates() {
   const sel = document.getElementById("state");
   const prev = sel.value;
@@ -1928,9 +2020,16 @@ function initMap() {
 }
 
 function bindChrome() {
-  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab[data-tab]").forEach(t => t.addEventListener("click", () => {
     tab = t.dataset.tab; saveJSON(LS.tab, tab); selectedId = null; fillStates(); render();
   }));
+  const pohBtnEl = byId("pohCityBtn");
+  if (pohBtnEl) pohBtnEl.addEventListener("click", () => {
+    pohCityOnly = !pohCityOnly;
+    saveJSON(LS.pohCity, pohCityOnly);
+    render();
+    renderCounts();
+  });
   ["q","state","pmin","pmax","onlyNew","savedGroup"].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -2117,6 +2216,8 @@ function main() {
   showMap = loadJSON(LS.showMap, true) !== false;
   onlyOnMap = loadJSON(LS.onlyOnMap, false) === true;
   showDeleted = loadJSON(LS.showDeleted, false) === true;
+  pohCityOnly = loadJSON(LS.pohCity, false) === true;
+  if (!["all_qualified","seller_financing","other_passes","missing_info","crexi_saved","poh_parks"].includes(tab)) tab = "all_qualified";
   return Promise.all([
     fetch(DATA_URL).then(res => {
       if (!res.ok) throw new Error(res.status + " " + res.statusText);
@@ -2124,9 +2225,11 @@ function main() {
     }),
     fetch(SAVED_URL).then(res => res.ok ? res.json() : { listings: [] }).catch(() => ({ listings: [] })),
     fetch(EST_URL).then(res => res.ok ? res.json() : {}).catch(() => ({})),
-  ]).then(([data, saved, est]) => {
+    fetch(POH_POOL_URL).then(res => res.ok ? res.json() : { listings: [] }).catch(() => ({ listings: [] })),
+  ]).then(([data, saved, est, pohPool]) => {
       DATA = data;
       DATA.saved = saved.listings || saved.saved || [];
+      DATA.pohPool = (pohPool && pohPool.listings) || [];
       if (est && typeof est === "object") EST = Object.assign(EST, est);
       enrichFromSaved();
       const asof = byId("asof"); if (asof) asof.textContent = "As of " + (DATA.as_of_label || DATA.as_of || "");

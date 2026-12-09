@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,650;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles.css?v=20261124h">
+  <link rel="stylesheet" href="styles.css?v=20261209a">
 </head>
 <body class="card-m">
   <header class="top">
@@ -25,8 +25,10 @@
         <button type="button" class="tab" data-tab="seller_financing">Seller financing <span class="n" id="n-sf">0</span></button>
         <button type="button" class="tab" data-tab="other_passes">No seller financing <span class="n" id="n-pass">0</span></button>
       </div>
+      <button type="button" class="tab poh-toggle" id="pohCityBtn" aria-pressed="false">POH + City services <span class="n" id="n-pohcity">0</span></button>
       <button type="button" class="tab" data-tab="missing_info">Missing info — chase broker <span class="n" id="n-miss">0</span></button>
       <button type="button" class="tab" data-tab="crexi_saved">Crexi Saved <span class="n" id="n-saved">0</span></button>
+      <button type="button" class="tab" data-tab="poh_parks">POH Parks <span class="n" id="n-pohparks">0</span></button>
     </div>
     <div class="filters">
       <input id="q" type="search" placeholder="Search parks, cities, notes…">
@@ -92,11 +94,12 @@
         <div><i class="dot" style="background:#C05621"></i>Missing info — chase broker</div>
         <div><i class="dot" style="background:#12875A"></i>Crexi saved — MHP</div>
         <div><i class="dot" style="background:#6B4C9A"></i>Crexi saved — NNN</div>
+        <div><i class="dot" style="background:#7C3AED"></i>Wider Crexi pool</div>
       </div>
     </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="app.js?v=20261124h"></script>
+  <script src="app.js?v=20261209a"></script>
 </body>
 </html>

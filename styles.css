@@ -555,3 +555,9 @@ body.card-s .price-compare .pct { font-size: 12px; }
     grid-template-columns: 1fr;
   }
 }
+
+/* POH + City services toggle */
+.tab.poh-toggle { border-style: dashed; }
+.tab.poh-toggle.active { background: #7c3aed; border-color: #7c3aed; color: #fff; border-style: solid; }
+.pill.pool { background: #ede9fe; color: #6d28d9; }
+.card.g-poh_pool { border-left-color: #7c3aed; }
