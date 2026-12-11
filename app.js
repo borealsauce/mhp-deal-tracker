@@ -88,6 +88,9 @@ const COLS = {
   vs_ask: { label: "Value vs Ask", type: "num" },
   mynotes: { label: "My Notes", type: "notes" },
   noi: { label: "NOI", type: "num" },
+  mkt_noi: { label: "Marketed NOI", type: "num" },
+  uw_noi: { label: "Underwritten NOI", type: "num" },
+  uw_vs_mkt: { label: "UW vs Mkt", type: "pct" },
   ppl: { label: "Price / pad", type: "num" },
   acres: { label: "Acres", type: "num" },
   added: { label: "Date added", type: "num" },
@@ -99,14 +102,14 @@ const COLS = {
 /* Fields shown in the sort dropdown (card and table). */
 const SORT_FIELDS = [
   "price","est_value","purchase_cap","market_cap","vs_ask","score","dom",
-  "pads","toh","poh","occupancy","cap","noi","ppl","acres","pop3",
+  "pads","toh","poh","occupancy","cap","mkt_noi","uw_noi","uw_vs_mkt","noi","ppl","acres","pop3",
   "city","state","name","is_new","added","mynotes","note",
   "utilities","sf_terms","status","type","missing","broker","chase",
 ];
 
-const MAIN_COLS = ["sel","status","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","is_new","note","mynotes","act"];
-const MISS_COLS = ["sel","chase","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","missing","broker","phone","email","pads","toh","poh","score","dom","occupancy","utilities","pop3","is_new","note","mynotes","act"];
-const SAVED_COLS = ["sel","status","name","type","city","state","price","est_value","purchase_cap","market_cap","vs_ask","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","note","mynotes","act"];
+const MAIN_COLS = ["sel","status","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","is_new","note","mynotes","act"];
+const MISS_COLS = ["sel","chase","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","mkt_noi","uw_noi","uw_vs_mkt","missing","broker","phone","email","pads","toh","poh","score","dom","occupancy","utilities","pop3","is_new","note","mynotes","act"];
+const SAVED_COLS = ["sel","status","name","type","city","state","price","est_value","purchase_cap","market_cap","vs_ask","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","note","mynotes","act"];
 const SKIP_SORT = { sel: true, act: true };
 
 let DATA = { listings: [], saved: [], as_of_label: "" };
@@ -617,6 +620,116 @@ function derivedNoi(row) {
     lastResortPads,
     comps: rent.comps || [],
   };
+}
+
+/* ---------- Marketed in-place NOI vs. our underwritten NOI ---------- */
+function underwrittenNoi(row) {
+  if (!isMhpRow(row)) return null;
+  const facts = listingFacts(row);
+  const pads = numericPadsField(row);
+  const statedRent = lotRentInfo(row);
+  const hasStatedRent = !!(statedRent && !statedRent.assumed);
+  if (facts.gross_annual != null && facts.gross_annual > 0) {
+    const exp = expenseRatio(row);
+    const noi = Number(facts.gross_annual) * (1 - exp.ratio);
+    return {
+      noi,
+      method: "gross",
+      gross: Number(facts.gross_annual),
+      grossSource: facts.gross_source || "listing text",
+      exp,
+      pads: pads ? pads.n : null,
+      confidence: "medium",
+      detail: "Stated gross " + money(facts.gross_annual) + " (" + (facts.gross_source || "listing text") + ") × (1 − " + exp.detail + ") = " + money(Math.round(noi)),
+    };
+  }
+  let occ = occupiedPadsInfo(row);
+  let lastResortPads = false;
+  if (!occ) {
+    const est = padEstimateLastResort(row);
+    if (est) {
+      lastResortPads = !!est.lastResort;
+      const pct = (EST.defaults && EST.defaults.occupancy_pct) || 85;
+      occ = { n: Math.round(est.n * pct / 100), detail: Math.round(est.n * pct / 100) + " occupied (assumed " + pct + "% of " + est.detail + ")", assumed: true };
+    }
+  }
+  const rent = statedRent;
+  if (!occ || !rent || occ.n <= 0 || rent.rent <= 0) return null;
+  const exp = expenseRatio(row);
+  const gi = occ.n * rent.rent * 12;
+  const noi = gi * (1 - exp.ratio);
+  let confidence = "medium";
+  if (rent.assumed || lastResortPads) confidence = "low";
+  const toh = typeof row.toh === "number" ? row.toh : (typeof facts.toh === "number" ? facts.toh : null);
+  const poh = typeof row.poh === "number" ? row.poh : (typeof facts.poh === "number" ? facts.poh : null);
+  return {
+    noi,
+    method: "lot_rent",
+    occ, rent, exp,
+    pads: pads ? pads.n : null,
+    toh, poh,
+    gross: gi,
+    confidence,
+    detail: occ.detail + " × " + rent.detail + " × 12 × (1 − " + exp.detail + ") = " + money(Math.round(noi)),
+    pohHeavy: (pohShare(row) != null && pohShare(row) > 0.5) || !!facts.mixed_use,
+    hasStatedRent,
+  };
+}
+
+function noiCompareInfo(row) {
+  const stated = isMhpRow(row) ? statedNoi(row) : null;
+  const uw = underwrittenNoi(row);
+  const mkt = stated ? stated.noi : null;
+  const uwv = uw ? uw.noi : null;
+  let variance = null;
+  if (mkt != null && mkt > 0 && uwv != null) variance = ((uwv - mkt) / mkt) * 100;
+  let color = "";
+  if (variance != null) {
+    if (variance >= -5) color = "up";
+    else if (variance >= -20) color = "mid";
+    else color = "down";
+  }
+  const lines = [];
+  lines.push("Marketed in-place NOI: " + (stated ? money(Math.round(mkt)) + " (" + stated.detail + ")" : "not published by the listing"));
+  if (uw) {
+    lines.push("Underwritten NOI (ours): " + money(Math.round(uwv)));
+    if (uw.method === "gross") {
+      lines.push("Method: stated gross income " + money(uw.gross) + " (" + uw.grossSource + ") × (1 − expense ratio).");
+      if (uw.pads != null) lines.push("Pads: " + uw.pads + ".");
+    } else {
+      lines.push("Method: occupied pads × monthly lot rent × 12 × (1 − expense ratio).");
+      lines.push("Pads: " + (uw.pads != null ? uw.pads : "n/a") + (uw.toh != null || uw.poh != null ? " (TOH " + (uw.toh != null ? uw.toh : "n/a") + ", POH " + (uw.poh != null ? uw.poh : "n/a") + ")" : "") + ".");
+      lines.push("Occupied: " + uw.occ.detail + ".");
+      lines.push("Lot rent: " + uw.rent.detail + (uw.rent.assumed ? " — area estimate, listing does not state lot rent" : " — stated by listing") + ".");
+      lines.push("Gross lot-rent income: " + uw.occ.n + " × $" + Math.round(uw.rent.rent) + " × 12 = " + money(Math.round(uw.gross)) + ".");
+      if (uw.pohHeavy) lines.push("POH-heavy / mixed-use: lot-rent math excludes park-owned home rent, so UW NOI can read low versus the broker.");
+    }
+    lines.push("Expense ratio: " + uw.exp.detail + ".");
+    lines.push("Calculation: " + uw.detail + ".");
+  } else {
+    lines.push("Underwritten NOI (ours): not enough data for a bottom-up estimate (no pads/occupancy or lot rent).");
+  }
+  if (variance != null) {
+    const diff = uwv - mkt;
+    lines.push("UW vs Mkt: " + (variance > 0 ? "+" : "") + variance.toFixed(1) + "% (" + (diff >= 0 ? "+" : "−") + money(Math.abs(Math.round(diff))) + ").");
+  }
+  return { mkt, stated, uw, uwv, variance, color, tooltip: lines.join("\n") };
+}
+
+function varianceLabel(v) {
+  if (v == null || isNaN(v)) return "—";
+  const sign = v > 0 ? "+" : "";
+  return sign + (Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(1)) + "%";
+}
+
+function noiCompareCardHTML(row) {
+  if (!isMhpRow(row)) return "";
+  const c = noiCompareInfo(row);
+  if (c.mkt == null && c.uwv == null) return "";
+  const mkt = c.mkt == null ? "—" : moneyCompact(Math.round(c.mkt));
+  const uw = c.uwv == null ? "—" : moneyCompact(Math.round(c.uwv));
+  const vr = c.variance == null ? "" : ` <span class="noi-var ${c.color}">${esc(varianceLabel(c.variance))}</span>`;
+  return `<div class="noi-line" title="${esc(c.tooltip)}"><span class="noi-k">Mkt NOI</span> <b>${esc(mkt)}</b><span class="noi-sep">·</span><span class="noi-k">UW NOI</span> <b>${esc(uw)}</b>${vr}</div>`;
 }
 function estValueInfo(row) {
   if (!isMhpRow(row)) {
@@ -1204,6 +1317,9 @@ function sortValue(row, key) {
     return info.vsAsk;
   }
   if (key === "mynotes") return (getNotes(row) || "").toLowerCase();
+  if (key === "mkt_noi") return noiCompareInfo(row).mkt;
+  if (key === "uw_noi") return noiCompareInfo(row).uwv;
+  if (key === "uw_vs_mkt") return noiCompareInfo(row).variance;
   if (key === "noi") {
     const fromRow = parseMoneyish(row.noi);
     if (fromRow != null) return fromRow;
@@ -1268,7 +1384,7 @@ function onHeaderClick(key) {
 }
 
 function defaultDir(key) {
-  return (key === "price" || key === "cap" || key === "occupancy" || key === "pop3" || key === "is_new" || key === "score" || key === "toh" || key === "poh" || key === "est_value" || key === "vs_ask" || key === "purchase_cap" || key === "market_cap" || key === "noi" || key === "ppl" || key === "acres" || key === "added" || key === "dom") ? "desc" : "asc";
+  return (key === "price" || key === "cap" || key === "occupancy" || key === "pop3" || key === "is_new" || key === "score" || key === "toh" || key === "poh" || key === "est_value" || key === "vs_ask" || key === "purchase_cap" || key === "market_cap" || key === "noi" || key === "mkt_noi" || key === "uw_noi" || key === "uw_vs_mkt" || key === "ppl" || key === "acres" || key === "added" || key === "dom") ? "desc" : "asc";
 }
 function clearSorts() { sorts = []; saveJSON(LS.sorts, sorts); render(); }
 function setSortMode(mode) {
@@ -1334,7 +1450,6 @@ function cardHTML(row) {
   ];
   if (dash(row.cap) !== "n/a") facts.push(`${dash(row.cap)} cap`);
   if (dash(row.occupancy) !== "n/a") facts.push(`${dash(row.occupancy)} occ`);
-  if (row.noi) facts.push("NOI " + row.noi);
   if (row.acres) facts.push(row.acres + " ac");
   const flagLines = (row.score_flags || []).map(f => `<div class="flag-line">${esc(f)}</div>`).join("");
   const ev = estValueInfo(row);
@@ -1372,6 +1487,7 @@ function cardHTML(row) {
       <div class="meta">${esc(row.city)}, ${esc(row.state)}${row.address ? " · " + esc(row.address) : ""}</div>
       <div class="facts">${facts.map(f => `<span>${esc(f)}</span>`).join("")}</div>
       ${estLine}
+      ${noiCompareCardHTML(row)}
       ${row.sf_terms ? `<div class="sf-line"><strong>Seller financing:</strong> ${esc(row.sf_terms)}</div>` : ""}
       ${row.group === "missing_info" && miss ? `<div class="missing-line"><strong>Missing:</strong> ${miss}</div>` : ""}
       ${brokerBits.length || contact.length ? `<div class="broker"><strong>Broker:</strong> ${brokerBits.join(" — ") || "n/a"}${contact.length ? " · " + contact.join(" · ") : " · contact n/a on the public listing"}</div>` : (row.group==="missing_info" ? `<div class="broker"><strong>Broker:</strong> n/a on the public listing</div>` : "")}
@@ -1457,6 +1573,19 @@ function cellHTML(row, k) {
     if (ev.insufficient || ev.vsAsk == null) return `<span title="${esc(ev.tooltip)}">—</span>`;
     const cls = ev.edited ? "vs-ask edited" : ("vs-ask " + (ev.color || ""));
     return `<span class="${cls}" title="${esc(ev.tooltip)}">${esc(vsAskLabel(ev))}</span>`;
+  }
+  if (k === "mkt_noi") {
+    const c = noiCompareInfo(row);
+    return `<span title="${esc(c.tooltip)}">${c.mkt == null ? "—" : esc(money(Math.round(c.mkt)))}</span>`;
+  }
+  if (k === "uw_noi") {
+    const c = noiCompareInfo(row);
+    return `<span title="${esc(c.tooltip)}">${c.uwv == null ? "—" : esc(money(Math.round(c.uwv)))}</span>`;
+  }
+  if (k === "uw_vs_mkt") {
+    const c = noiCompareInfo(row);
+    if (c.variance == null) return `<span title="${esc(c.tooltip)}">—</span>`;
+    return `<span class="noi-var ${c.color}" title="${esc(c.tooltip)}">${esc(varianceLabel(c.variance))}</span>`;
   }
   if (k === "mynotes") {
     return `<textarea class="my-notes" data-notes="${esc(listingKey(row))}" rows="2" placeholder="Your notes…" onclick="event.stopPropagation()">${esc(getNotes(row))}</textarea>`;
@@ -1721,6 +1850,9 @@ function exportCell(row, k) {
     const ev = estValueInfo(row);
     return ev.vsAsk == null ? "" : Math.round(ev.vsAsk * 10) / 10;
   }
+  if (k === "mkt_noi") { const v = noiCompareInfo(row).mkt; return v == null ? "" : Math.round(v); }
+  if (k === "uw_noi") { const v = noiCompareInfo(row).uwv; return v == null ? "" : Math.round(v); }
+  if (k === "uw_vs_mkt") { const v = noiCompareInfo(row).variance; return v == null ? "" : Math.round(v * 10) / 10; }
   if (k === "mynotes") return getNotes(row) || "";
   if (k === "sel" || k === "act") return "";
   if (k === "pads" || k === "cap" || k === "occupancy" || k === "utilities" || k === "sf_terms" || k === "note" || k === "city" || k === "state") {

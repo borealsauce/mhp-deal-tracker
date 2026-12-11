@@ -561,3 +561,19 @@ body.card-s .price-compare .pct { font-size: 12px; }
 .tab.poh-toggle.active { background: #7c3aed; border-color: #7c3aed; color: #fff; border-style: solid; }
 .pill.pool { background: #ede9fe; color: #6d28d9; }
 .card.g-poh_pool { border-left-color: #7c3aed; }
+
+/* Marketed in-place NOI vs underwritten NOI */
+.noi-line { font-size: 12.5px; color: #3c4450; margin-top: 3px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 5px; white-space: nowrap; }
+.noi-line .noi-k { color: var(--muted); font-weight: 600; }
+.noi-line b { font-weight: 700; color: #1f2933; }
+.noi-line .noi-sep { color: #b0b6be; }
+.noi-var { font-weight: 700; white-space: nowrap; }
+.noi-var.up { color: var(--green); }
+.noi-var.mid { color: #b7791f; }
+.noi-var.down { color: var(--score-red); }
+body.card-s .noi-line { font-size: 11.5px; }
+/* Keep columns readable with the three NOI columns added; table scrolls horizontally. */
+table.grid { min-width: 1460px; }
+table.grid th[data-key="mkt_noi"], table.grid th[data-key="uw_noi"] { width: 112px; }
+table.grid th[data-key="uw_vs_mkt"] { width: 88px; }
+table.grid td .noi-var { font-size: 12.5px; }
