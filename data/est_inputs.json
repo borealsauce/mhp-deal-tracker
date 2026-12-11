@@ -4973,6 +4973,59 @@
       "pop3": 13481
     }
   ],
+  "local_rent_comps": [
+    {
+      "name": "South Central MHP",
+      "city": "Tifton",
+      "state": "GA",
+      "rent": 340,
+      "lat": 31.4505,
+      "lng": -83.5085,
+      "detail": "$340/mo lot rent (Mar 2026 listing)",
+      "asof": "2026-12"
+    },
+    {
+      "name": "Fernwood MHP",
+      "city": "Valdosta",
+      "state": "GA",
+      "rent": 335,
+      "lat": 30.8327,
+      "lng": -83.2785,
+      "detail": "$335/mo lot rent, water/sewer/trash included (74 lots)",
+      "asof": "2026-12"
+    },
+    {
+      "name": "Camellia Estates",
+      "city": "Thomasville",
+      "state": "GA",
+      "rent": 350,
+      "lat": 30.8366,
+      "lng": -83.9788,
+      "detail": "$350/mo lot rent (10 lots, all-TOH)",
+      "asof": "2026-12"
+    },
+    {
+      "name": "Tifton MHP / Oakridge MHP",
+      "city": "Tifton",
+      "state": "GA",
+      "rent": 325,
+      "lat": 31.46,
+      "lng": -83.52,
+      "detail": "$300-$350/mo base lot rent, midpoint $325 (city W/S, water/trash included)",
+      "asof": "2026-12"
+    },
+    {
+      "name": "Mighty Oak / Casa Del Sol (institutional)",
+      "city": "Albany",
+      "state": "GA",
+      "rent": 470,
+      "lat": 31.5785,
+      "lng": -84.1557,
+      "detail": "$450-$490/mo at institutional parks, midpoint $470",
+      "asof": "2026-12"
+    }
+  ],
+  "local_rent_radius_mi": 50,
   "cap_comps": [
     {
       "id": 2786978,

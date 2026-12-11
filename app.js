@@ -86,6 +86,7 @@ const COLS = {
   purchase_cap: { label: "Purchase Cap", type: "pct" },
   market_cap: { label: "Market Cap", type: "pct" },
   vs_ask: { label: "Value vs Ask", type: "num" },
+  local_mkt_rent: { label: "Avg Local Mkt Rent", type: "num" },
   mynotes: { label: "My Notes", type: "notes" },
   noi: { label: "NOI", type: "num" },
   mkt_noi: { label: "Marketed NOI", type: "num" },
@@ -101,15 +102,15 @@ const COLS = {
 
 /* Fields shown in the sort dropdown (card and table). */
 const SORT_FIELDS = [
-  "price","est_value","purchase_cap","market_cap","vs_ask","score","dom",
+  "price","est_value","purchase_cap","market_cap","vs_ask","local_mkt_rent","score","dom",
   "pads","toh","poh","occupancy","cap","mkt_noi","uw_noi","uw_vs_mkt","noi","ppl","acres","pop3",
   "city","state","name","is_new","added","mynotes","note",
   "utilities","sf_terms","status","type","missing","broker","chase",
 ];
 
-const MAIN_COLS = ["sel","status","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","is_new","note","mynotes","act"];
-const MISS_COLS = ["sel","chase","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","mkt_noi","uw_noi","uw_vs_mkt","missing","broker","phone","email","pads","toh","poh","score","dom","occupancy","utilities","pop3","is_new","note","mynotes","act"];
-const SAVED_COLS = ["sel","status","name","type","city","state","price","est_value","purchase_cap","market_cap","vs_ask","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","note","mynotes","act"];
+const MAIN_COLS = ["sel","status","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","local_mkt_rent","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","is_new","note","mynotes","act"];
+const MISS_COLS = ["sel","chase","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","local_mkt_rent","mkt_noi","uw_noi","uw_vs_mkt","missing","broker","phone","email","pads","toh","poh","score","dom","occupancy","utilities","pop3","is_new","note","mynotes","act"];
+const SAVED_COLS = ["sel","status","name","type","city","state","price","est_value","purchase_cap","market_cap","vs_ask","local_mkt_rent","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","note","mynotes","act"];
 const SKIP_SORT = { sel: true, act: true };
 
 let DATA = { listings: [], saved: [], as_of_label: "" };
@@ -722,6 +723,111 @@ function varianceLabel(v) {
   return sign + (Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(1)) + "%";
 }
 
+/* ---- Avg Local Market Rent -------------------------------------------------
+   Monthly lot rent ($/lot) for the deal's local market, computed live so it
+   survives data refreshes. Every MHP row gets a number. Order of preference:
+   1) mean of comps within local_rent_radius_mi (default 50): researched local
+      comps in est_inputs.json (local_rent_comps) + tracker deals that state a
+      lot rent (the deal itself is excluded), needs >= 2 comps;
+   2) mean of same-state, same 3-mi-pop-tier comps (Crexi rent_comps + tracker),
+      needs >= 2;
+   3) state comps mean (>= 2), else est_inputs state_lot_rent (median of Crexi
+      stated rents, or the RealMobileHomes state average);
+   4) national mean of the RealMobileHomes state averages. */
+let _lmrPool = null;
+let _lmrCache = {};
+function haversineMi(lat1, lng1, lat2, lng2) {
+  const R = 3958.8, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function localRentPool() {
+  if (_lmrPool) return _lmrPool;
+  const byId = new Map();
+  const add = c => {
+    if (!c || !(Number(c.rent) > 0)) return;
+    const k = c.id != null ? "id:" + c.id : "nm:" + c.name + "|" + c.city + "|" + c.state;
+    if (byId.has(k)) {
+      const prev = byId.get(k);
+      if (prev.lat == null && c.lat != null) { prev.lat = c.lat; prev.lng = c.lng; }
+      return;
+    }
+    byId.set(k, c);
+  };
+  (EST.local_rent_comps || []).forEach(c => add({ id: null, name: c.name, city: c.city, state: c.state, rent: Number(c.rent), lat: c.lat, lng: c.lng, pop3: null, kind: "researched" }));
+  const rows = [].concat(DATA.listings || [], DATA.saved || [], DATA.pohPool || []);
+  rows.forEach(r => {
+    if (!isMhpRow(r)) return;
+    const lr = lotRentInfo(r);
+    if (!lr || lr.assumed || !(lr.rent > 0)) return;
+    add({ id: r.id, name: r.name, city: r.city, state: r.state, rent: Number(lr.rent), lat: r.lat, lng: r.lng, pop3: r.pop3, kind: "tracker" });
+  });
+  (EST.rent_comps || []).forEach(c => add({ id: c.id, name: c.name, city: c.city, state: c.state, rent: Number(c.rent), lat: null, lng: null, pop3: c.pop3, kind: "crexi" }));
+  _lmrPool = Array.from(byId.values());
+  return _lmrPool;
+}
+function localMarketRentInfo(row) {
+  if (!row || !isMhpRow(row)) return null;
+  const key = listingKey(row);
+  if (Object.prototype.hasOwnProperty.call(_lmrCache, key)) return _lmrCache[key];
+  const pool = localRentPool().filter(c => !(c.id != null && String(c.id) === String(row.id)));
+  const mean = a => a.reduce((t, c) => t + c.rent, 0) / a.length;
+  const place = (row.city ? row.city + ", " : "") + (row.state || "");
+  const radius = Number(EST.local_rent_radius_mi) || 50;
+  let rent = null, basis = "", comps = [], tier = "";
+  if (row.lat != null && row.lng != null) {
+    const near = pool.filter(c => c.lat != null && c.lng != null)
+      .map(c => Object.assign({ mi: haversineMi(row.lat, row.lng, c.lat, c.lng) }, c))
+      .filter(c => c.mi <= radius).sort((a, b) => a.mi - b.mi);
+    if (near.length >= 2) {
+      rent = mean(near); tier = "local";
+      comps = near;
+      basis = near.length + " comps within " + radius + " mi of " + place;
+    }
+  }
+  if (rent == null && row.state) {
+    const stateComps = pool.filter(c => c.state === row.state);
+    const p3 = row.pop3 == null || row.pop3 === "" ? null : Number(row.pop3);
+    if (p3 != null && !isNaN(p3)) {
+      const t = popTierName(p3);
+      const tc = stateComps.filter(c => c.pop3 != null && c.pop3 !== "" && popTierName(c.pop3) === t);
+      if (tc.length >= 2) { rent = mean(tc); tier = "state-tier"; comps = tc; basis = tc.length + " " + row.state + " " + t + "-market comps"; }
+    }
+    if (rent == null && stateComps.length >= 2) {
+      rent = mean(stateComps); tier = "state"; comps = stateComps; basis = stateComps.length + " " + row.state + " comps";
+    }
+    if (rent == null) {
+      const st = (EST.state_lot_rent || {})[row.state];
+      const own = stateComps.length;
+      const base = st ? Number(st.rmh_avg || st.rent) : 0;
+      if (base > 0) {
+        rent = base; tier = "state-avg"; comps = [];
+        basis = "RealMobileHomes " + row.state + " state average lot rent (" + own + " other " + row.state + " tracker/Crexi comp" + (own === 1 ? "" : "s") + ", too few to average)";
+      }
+    }
+  }
+  if (rent == null) {
+    const vals = Object.values(EST.state_lot_rent || {}).map(x => Number(x.rmh_avg || x.rent)).filter(v => v > 0);
+    rent = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 550;
+    tier = "national"; comps = []; basis = "national average of state averages";
+  }
+  rent = Math.round(rent);
+  const lines = ["Avg local market lot rent: " + money(rent) + "/mo", "Basis: " + basis + " (" + tier + ")"];
+  comps.slice(0, 6).forEach(c => {
+    lines.push("• " + (c.name || "Comp") + ", " + c.city + " " + c.state + ": " + money(Math.round(c.rent)) + (c.mi != null ? " (" + Math.round(c.mi) + " mi)" : ""));
+  });
+  if (comps.length > 6) lines.push("• +" + (comps.length - 6) + " more");
+  const info = { rent, tier, n: comps.length, basis, tooltip: lines.join("\n") };
+  _lmrCache[key] = info;
+  return info;
+}
+function localRentCardHTML(row) {
+  const lm = localMarketRentInfo(row);
+  if (!lm) return "";
+  return `<div class="noi-line lmr-line" title="${esc(lm.tooltip)}"><span class="noi-k">Avg local mkt rent</span> <b>${esc(money(lm.rent))}/mo</b></div>`;
+}
+
 function noiCompareCardHTML(row) {
   if (!isMhpRow(row)) return "";
   const c = noiCompareInfo(row);
@@ -1317,6 +1423,7 @@ function sortValue(row, key) {
     return info.vsAsk;
   }
   if (key === "mynotes") return (getNotes(row) || "").toLowerCase();
+  if (key === "local_mkt_rent") { const lm = localMarketRentInfo(row); return lm ? lm.rent : null; }
   if (key === "mkt_noi") return noiCompareInfo(row).mkt;
   if (key === "uw_noi") return noiCompareInfo(row).uwv;
   if (key === "uw_vs_mkt") return noiCompareInfo(row).variance;
@@ -1384,7 +1491,7 @@ function onHeaderClick(key) {
 }
 
 function defaultDir(key) {
-  return (key === "price" || key === "cap" || key === "occupancy" || key === "pop3" || key === "is_new" || key === "score" || key === "toh" || key === "poh" || key === "est_value" || key === "vs_ask" || key === "purchase_cap" || key === "market_cap" || key === "noi" || key === "mkt_noi" || key === "uw_noi" || key === "uw_vs_mkt" || key === "ppl" || key === "acres" || key === "added" || key === "dom") ? "desc" : "asc";
+  return (key === "price" || key === "cap" || key === "occupancy" || key === "pop3" || key === "is_new" || key === "score" || key === "toh" || key === "poh" || key === "est_value" || key === "vs_ask" || key === "local_mkt_rent" || key === "purchase_cap" || key === "market_cap" || key === "noi" || key === "mkt_noi" || key === "uw_noi" || key === "uw_vs_mkt" || key === "ppl" || key === "acres" || key === "added" || key === "dom") ? "desc" : "asc";
 }
 function clearSorts() { sorts = []; saveJSON(LS.sorts, sorts); render(); }
 function setSortMode(mode) {
@@ -1488,6 +1595,7 @@ function cardHTML(row) {
       <div class="facts">${facts.map(f => `<span>${esc(f)}</span>`).join("")}</div>
       ${estLine}
       ${noiCompareCardHTML(row)}
+      ${localRentCardHTML(row)}
       ${row.sf_terms ? `<div class="sf-line"><strong>Seller financing:</strong> ${esc(row.sf_terms)}</div>` : ""}
       ${row.group === "missing_info" && miss ? `<div class="missing-line"><strong>Missing:</strong> ${miss}</div>` : ""}
       ${brokerBits.length || contact.length ? `<div class="broker"><strong>Broker:</strong> ${brokerBits.join(" — ") || "n/a"}${contact.length ? " · " + contact.join(" · ") : " · contact n/a on the public listing"}</div>` : (row.group==="missing_info" ? `<div class="broker"><strong>Broker:</strong> n/a on the public listing</div>` : "")}
@@ -1573,6 +1681,11 @@ function cellHTML(row, k) {
     if (ev.insufficient || ev.vsAsk == null) return `<span title="${esc(ev.tooltip)}">—</span>`;
     const cls = ev.edited ? "vs-ask edited" : ("vs-ask " + (ev.color || ""));
     return `<span class="${cls}" title="${esc(ev.tooltip)}">${esc(vsAskLabel(ev))}</span>`;
+  }
+  if (k === "local_mkt_rent") {
+    const lm = localMarketRentInfo(row);
+    if (!lm) return `<span title="Avg local market lot rent applies to mobile home parks only.">—</span>`;
+    return `<span class="lmr" title="${esc(lm.tooltip)}">${esc(money(lm.rent))}/mo</span>`;
   }
   if (k === "mkt_noi") {
     const c = noiCompareInfo(row);
@@ -1850,6 +1963,7 @@ function exportCell(row, k) {
     const ev = estValueInfo(row);
     return ev.vsAsk == null ? "" : Math.round(ev.vsAsk * 10) / 10;
   }
+  if (k === "local_mkt_rent") { const lm = localMarketRentInfo(row); return lm ? lm.rent : ""; }
   if (k === "mkt_noi") { const v = noiCompareInfo(row).mkt; return v == null ? "" : Math.round(v); }
   if (k === "uw_noi") { const v = noiCompareInfo(row).uwv; return v == null ? "" : Math.round(v); }
   if (k === "uw_vs_mkt") { const v = noiCompareInfo(row).variance; return v == null ? "" : Math.round(v * 10) / 10; }
@@ -2363,6 +2477,7 @@ function main() {
       DATA.saved = saved.listings || saved.saved || [];
       DATA.pohPool = (pohPool && pohPool.listings) || [];
       if (est && typeof est === "object") EST = Object.assign(EST, est);
+      _lmrPool = null; _lmrCache = {};
       enrichFromSaved();
       const asof = byId("asof"); if (asof) asof.textContent = "As of " + (DATA.as_of_label || DATA.as_of || "");
       fillStates();
