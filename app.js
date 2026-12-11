@@ -7,13 +7,13 @@ const LS = {
   chase: "mhpDealTracker.chase.v1",
   sorts: "mhpDealTracker.sorts.v1",
   mode: "mhpDealTracker.sortMode.v1",
-  view: "mhpDealTracker.view.v2",
+  view: "mhpDealTracker.view.v1",
   tab: "mhpDealTracker.tab.v1",
   score: "mhpDealTracker.scoreOverride.v1",
-  colOrder: "mhpDealTracker.colOrder.v2",
+  colOrder: "mhpDealTracker.colOrder.v1",
   colWidths: "mhpDealTracker.colWidths.v1",
   cardSize: "mhpDealTracker.cardSize.v1",
-  mapWidth: "mhpDealTracker.mapWidth.v2",
+  mapWidth: "mhpDealTracker.mapWidth.v1",
   showMap: "mhpDealTracker.showMap.v2",
   onlyOnMap: "mhpDealTracker.onlyOnMap.v1",
   notes: "mhpDealTracker.notes.v1",
@@ -22,28 +22,18 @@ const LS = {
   showDeleted: "mhpDealTracker.showDeleted.v1",
   value: "mhpDealTracker.valueOverride.v1",
   pohCity: "mhpDealTracker.pohCityOnly.v1",
-  status2: "mhpDealTracker.status.v2",
-  fav: "mhpDealTracker.favs.v1",
-  rating: "mhpDealTracker.ratings.v1",
-  assume: "mhpDealTracker.assume.v1",
-  favOnly: "mhpDealTracker.favOnly.v1",
-  showPassed: "mhpDealTracker.showPassed.v1",
-  sfFilter: "mhpDealTracker.sfFilter.v1",
-  minRating: "mhpDealTracker.minRating.v1",
-  statusFilter: "mhpDealTracker.statusFilter.v1",
 };
 
 const GROUPS = {
-  seller_financing: { label: "Seller financing", color: "#3f9d6d", pill: "sf", short: "Seller financing" },
-  other_passes: { label: "No seller financing", color: "#5b86b0", pill: "pass", short: "No SF" },
-  missing_info: { label: "Missing info — chase broker", color: "#d2803a", pill: "miss", short: "Missing info" },
-  saved_mhp: { label: "Crexi saved — MHP", color: "#e2b84f", pill: "sf", short: "Saved MHP" },
-  saved_nnn: { label: "Crexi saved — NNN", color: "#a07cc8", pill: "nnn", short: "Saved NNN" },
-  poh_pool: { label: "Wider Crexi pool", color: "#8b6cf0", pill: "pool", short: "Wider pool" },
+  seller_financing: { label: "Seller financing", color: "#12875A", pill: "sf", short: "Seller financing" },
+  other_passes: { label: "No seller financing", color: "#2B6CB0", pill: "pass", short: "No SF" },
+  missing_info: { label: "Missing info — chase broker", color: "#C05621", pill: "miss", short: "Missing info" },
+  saved_mhp: { label: "Crexi saved — MHP", color: "#12875A", pill: "sf", short: "Saved MHP" },
+  saved_nnn: { label: "Crexi saved — NNN", color: "#6B4C9A", pill: "nnn", short: "Saved NNN" },
+  poh_pool: { label: "Wider Crexi pool", color: "#7C3AED", pill: "pool", short: "Wider pool" },
 };
 
-const MAIN_STATUS = ["", "Reviewing", "Pursue", "Pass"];
-const STATUS_MIGRATE = { Interested: "Reviewing", Contacted: "Pursue", Pass: "Pass" };
+const MAIN_STATUS = ["", "Interested", "Contacted", "Pass"];
 const CHASE_STATUS = ["Not contacted", "Asked", "Got info"];
 
 /* Deal score 1–10: weighted average of available factors only (missing
@@ -98,36 +88,25 @@ const COLS = {
   vs_ask: { label: "Value vs Ask", type: "num" },
   mynotes: { label: "My Notes", type: "notes" },
   noi: { label: "NOI", type: "num" },
-  ppl: { label: "Price / lot", type: "num" },
+  ppl: { label: "Price / pad", type: "num" },
   acres: { label: "Acres", type: "num" },
   added: { label: "Date added", type: "num" },
   dom: { label: "Days on Mkt", type: "num" },
   sel: { label: "", type: "sel" },
   act: { label: "", type: "act" },
-  fav: { label: "★", type: "fav" },
-  rating: { label: "My rating", type: "rating" },
-  saved: { label: "Crexi saved", type: "bool" },
-  lot_rent: { label: "Lot rent", type: "num" },
-  noi_est: { label: "Est. NOI", type: "num" },
-  true_noi: { label: "True NOI", type: "num" },
-  true_cap: { label: "True cap", type: "pct" },
-  dscr: { label: "DSCR", type: "num" },
-  coc: { label: "Cash-on-cash", type: "pct" },
-  payback: { label: "Payback (yrs)", type: "num" },
 };
 
 /* Fields shown in the sort dropdown (card and table). */
 const SORT_FIELDS = [
-  "fav","rating","score","status","price","true_cap","payback","dscr","coc","noi_est","true_noi","lot_rent","ppl",
-  "est_value","purchase_cap","market_cap","vs_ask","dom",
-  "pads","toh","poh","occupancy","cap","noi","acres","pop3",
-  "city","state","name","is_new","saved","added",
-  "utilities","sf_terms","type","missing","broker","chase",
+  "price","est_value","purchase_cap","market_cap","vs_ask","score","dom",
+  "pads","toh","poh","occupancy","cap","noi","ppl","acres","pop3",
+  "city","state","name","is_new","added","mynotes","note",
+  "utilities","sf_terms","status","type","missing","broker","chase",
 ];
 
-const MAIN_COLS = ["sel","fav","rating","status","score","name","state","city","price","pads","ppl","lot_rent","true_cap","dscr","coc","payback","noi_est","true_noi","occupancy","cap","est_value","vs_ask","purchase_cap","market_cap","toh","poh","dom","utilities","pop3","sf_terms","saved","is_new","act"];
-const MISS_COLS = ["sel","fav","rating","status","chase","score","name","state","city","price","missing","broker","phone","email","pads","ppl","lot_rent","occupancy","noi_est","true_noi","true_cap","dscr","coc","payback","est_value","vs_ask","purchase_cap","market_cap","toh","poh","dom","utilities","pop3","saved","is_new","act"];
-const SAVED_COLS = ["sel","fav","rating","status","score","name","state","city","price","pads","ppl","lot_rent","true_cap","dscr","coc","payback","noi_est","true_noi","occupancy","cap","est_value","vs_ask","purchase_cap","market_cap","toh","poh","dom","utilities","pop3","sf_terms","type","act"];
+const MAIN_COLS = ["sel","status","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","is_new","note","mynotes","act"];
+const MISS_COLS = ["sel","chase","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","missing","broker","phone","email","pads","toh","poh","score","dom","occupancy","utilities","pop3","is_new","note","mynotes","act"];
+const SAVED_COLS = ["sel","status","name","type","city","state","price","est_value","purchase_cap","market_cap","vs_ask","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","note","mynotes","act"];
 const SKIP_SORT = { sel: true, act: true };
 
 let DATA = { listings: [], saved: [], as_of_label: "" };
@@ -150,12 +129,6 @@ let pohCityOnly = false;
 let selectedKeys = new Set();
 let toastTimer = null;
 let lastDeleted = [];
-let favOnly = false;
-let showPassed = false;
-let sfFilter = "";
-let minRating = "";
-let statusFilter = "";
-let SAVED_IDS = new Set();
 
 function loadJSON(key, fallback) {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -163,21 +136,12 @@ function loadJSON(key, fallback) {
 }
 function saveJSON(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
 
-function statusMap() {
-  let m = loadJSON(LS.status2, null);
-  if (m == null) {
-    m = {};
-    const old = loadJSON(LS.status, {}) || {};
-    Object.keys(old).forEach(k => { const v = STATUS_MIGRATE[old[k]]; if (v) m[k] = v; });
-    saveJSON(LS.status2, m);
-  }
-  return m;
-}
+function statusMap() { return loadJSON(LS.status, {}); }
 function chaseMap() { return loadJSON(LS.chase, {}); }
 function scoreOverrideMap() { return loadJSON(LS.score, {}); }
 function getStatus(id) { return statusMap()[id] || ""; }
 function getChase(id) { return chaseMap()[id] || "Not contacted"; }
-function setStatus(id, v) { const m = statusMap(); if (v) m[id] = v; else delete m[id]; saveJSON(LS.status2, m); }
+function setStatus(id, v) { const m = statusMap(); if (v) m[id] = v; else delete m[id]; saveJSON(LS.status, m); }
 function setChase(id, v) { const m = chaseMap(); m[id] = v; saveJSON(LS.chase, m); }
 function getScoreOverride(id) {
   const v = scoreOverrideMap()[id];
@@ -188,126 +152,6 @@ function setScoreOverride(id, v) {
   if (v == null) delete m[id];
   else m[id] = v;
   saveJSON(LS.score, m);
-}
-
-/* ---------- Favorites, my rating (1–5 stars), status ---------- */
-function favMap() { return loadJSON(LS.fav, {}) || {}; }
-function isFav(row) { return !!favMap()[listingKey(row)]; }
-function toggleFav(key) { const m = favMap(); if (m[key]) delete m[key]; else m[key] = 1; saveJSON(LS.fav, m); }
-function ratingMap() { return loadJSON(LS.rating, {}) || {}; }
-function getRating(row) { const v = ratingMap()[listingKey(row)]; return (typeof v === "number" && v >= 1 && v <= 5) ? v : null; }
-function setRating(key, v) { const m = ratingMap(); if (v == null) delete m[key]; else m[key] = v; saveJSON(LS.rating, m); }
-function isPassed(row) { return getStatus(row.id) === "Pass"; }
-function favBtnHTML(row) {
-  const f = isFav(row);
-  return `<button type="button" class="fav${f ? " on" : ""}" data-fav="${esc(listingKey(row))}" aria-pressed="${f}" aria-label="Favorite" title="Favorite">${f ? "★" : "☆"}</button>`;
-}
-function starsHTML(row) {
-  const r = getRating(row) || 0;
-  let h = `<span class="stars" data-rate-key="${esc(listingKey(row))}" title="${r ? "My rating " + r + "/5 — click the same star to clear" : "Click to rate 1–5"}">`;
-  for (let i = 1; i <= 5; i++) h += `<button type="button" class="star${i <= r ? " on" : ""}" data-rate="${i}" aria-label="${i} star${i > 1 ? "s" : ""}">★</button>`;
-  return h + `</span>`;
-}
-
-/* ---------- Underwriting assumptions (editable bar at the top) ---------- */
-const ADEF = { occ: 85, exp: "", mgmt: 5, res: 50, tax: 1, oldtax: 5, down: 30, rate: 7.25, amort: 25, maxpb: "" };
-let A = Object.assign({}, ADEF, loadJSON(LS.assume, {}) || {});
-function aVal(k) {
-  const v = parseFloat(A[k]);
-  if (isNaN(v)) return (ADEF[k] === "" ? null : ADEF[k]);
-  return v;
-}
-function applyAssumeToEst() {
-  EST.defaults = EST.defaults || {};
-  const o = aVal("occ");
-  EST.defaults.occupancy_pct = (o != null && o > 0 && o <= 100) ? o : 85;
-}
-let UW_CACHE = new Map();
-function uwInfo(row) {
-  const k = listingKey(row);
-  if (UW_CACHE.has(k)) return UW_CACHE.get(k);
-  const out = computeUw(row);
-  UW_CACHE.set(k, out);
-  return out;
-}
-function computeUw(row) {
-  const r = { lots: null, lotsEst: false, lotsLastResort: false, rent: null, rentEst: false, rentDetail: "", egi: null,
-    noi: null, noiEst: false, noiDetail: "", trueNoi: null, trueCap: null, ppl: null, ds: null, dscr: null, coc: null,
-    payback: null, mgmt: null, reserves: null, taxReset: null, newTax: null, oldTax: null, price: null, occN: null };
-  if (!isMhpRow(row)) return r;
-  const price = (row.price != null && row.price !== "" && Number(row.price) > 0) ? Number(row.price) : null;
-  r.price = price;
-  const facts = listingFacts(row);
-  const padsI = numericPadsField(row) || padEstimateLastResort(row);
-  if (padsI) { r.lots = padsI.n; r.lotsEst = !!padsI.assumed; r.lotsLastResort = !!padsI.lastResort; r.lotsDetail = padsI.detail; }
-  const rentI = lotRentInfo(row);
-  if (rentI) { r.rent = rentI.rent; r.rentEst = !!rentI.assumed; r.rentDetail = rentI.detail; }
-  const occI = occupiedPadsInfo(row);
-  const exp = expenseRatio(row);
-  r.expRatio = exp.ratio; r.expDetail = exp.detail;
-  if (facts.gross_annual != null && facts.gross_annual > 0) {
-    r.egi = Number(facts.gross_annual); r.egiDetail = "stated gross income";
-  } else if (r.lots && r.rent) {
-    const occN = occI ? occI.n : Math.round(r.lots * (EST.defaults.occupancy_pct || 85) / 100);
-    r.occN = occN;
-    r.egi = occN * r.rent * 12;
-    r.egiDetail = occN + " occupied × $" + Math.round(r.rent) + " × 12";
-  }
-  const stated = statedNoi(row);
-  if (stated) {
-    r.noi = stated.noi; r.noiEst = false; r.noiDetail = stated.detail;
-  } else {
-    const d = derivedNoi(row);
-    if (d && d.noi > 0) { r.noi = d.noi; r.noiEst = true; r.noiDetail = d.detail; r.noiImpliedCap = !!d.impliedFromCap; }
-  }
-  if (r.noi != null && r.egi == null && exp.ratio < 1) { r.egi = r.noi / (1 - exp.ratio); r.egiDetail = "NOI ÷ (1 − " + Math.round(exp.ratio * 100) + "% expenses)"; }
-  if (price && r.lots && !r.lotsLastResort) r.ppl = price / r.lots;
-  if (r.noi == null) return r;
-  r.mgmt = r.egi != null ? r.egi * aVal("mgmt") / 100 : 0;
-  r.reserves = r.lots ? r.lots * aVal("res") : 0;
-  if (price) {
-    r.newTax = price * aVal("tax") / 100;
-    r.oldTax = r.egi != null ? r.egi * aVal("oldtax") / 100 : 0;
-    r.taxReset = Math.max(0, r.newTax - r.oldTax);
-  } else r.taxReset = 0;
-  r.trueNoi = r.noi - r.mgmt - r.reserves - r.taxReset;
-  if (price) {
-    r.trueCap = r.trueNoi / price * 100;
-    r.payback = r.trueNoi > 0 ? price / r.trueNoi : null;
-    const down = aVal("down"), rate = aVal("rate"), amort = Math.max(1, aVal("amort"));
-    const loan = price * (1 - down / 100);
-    const mr = rate / 100 / 12, n = amort * 12;
-    const pmt = loan > 0 ? (mr > 0 ? loan * mr / (1 - Math.pow(1 + mr, -n)) : loan / n) : 0;
-    r.ds = pmt * 12;
-    r.dscr = r.ds > 0 ? r.trueNoi / r.ds : null;
-    const eq = price * down / 100;
-    r.coc = eq > 0 ? (r.trueNoi - r.ds) / eq * 100 : null;
-  }
-  return r;
-}
-function uwTooltip(row) {
-  const u = uwInfo(row);
-  if (u.noi == null) return "Not enough data to estimate NOI (need stated NOI, or lots and lot rent).";
-  const L = [];
-  L.push((u.noiEst ? "Est. NOI (estimate): " : "Listing NOI: ") + money(Math.round(u.noi)) + " — " + u.noiDetail);
-  if (u.egi != null) L.push("Collected income: " + money(Math.round(u.egi)) + " (" + u.egiDetail + ")");
-  L.push("− Management " + aVal("mgmt") + "%: " + money(Math.round(u.mgmt || 0)));
-  L.push("− Reserves $" + aVal("res") + "/lot × " + (u.lots || 0) + ": " + money(Math.round(u.reserves || 0)));
-  if (u.price) L.push("− Tax reset: " + money(Math.round(u.newTax)) + " new tax (" + aVal("tax") + "% of price) − " + money(Math.round(u.oldTax)) + " old tax (" + aVal("oldtax") + "% of income) = " + money(Math.round(u.taxReset)));
-  L.push("= True NOI " + money(Math.round(u.trueNoi)));
-  if (u.price) {
-    L.push("True cap " + pctLabel(u.trueCap, 2) + " on " + money(u.price));
-    L.push("Debt service " + money(Math.round(u.ds)) + "/yr (" + aVal("down") + "% down, " + aVal("rate") + "%, " + aVal("amort") + "-yr amortization)");
-    L.push("DSCR " + (u.dscr == null ? "—" : u.dscr.toFixed(2)) + " · Cash-on-cash " + pctLabel(u.coc, 1) + " · Payback " + (u.payback == null ? "—" : u.payback.toFixed(1) + " yrs"));
-  } else L.push("No asking price, so cap, DSCR, cash-on-cash and payback are blank.");
-  return L.join("\n");
-}
-function payOK(row) {
-  const lim = aVal("maxpb");
-  if (!lim || lim <= 0) return true;
-  const u = uwInfo(row);
-  if (!u.price || u.noi == null) return true;
-  return u.payback != null && u.payback <= lim + 1e-9;
 }
 
 function money(p) {
@@ -631,8 +475,6 @@ function tohShareApprox(row) {
   return null;
 }
 function expenseRatio(row) {
-  const ov = parseFloat(A.exp);
-  if (!isNaN(ov) && ov >= 0 && ov < 100) return { ratio: ov / 100, detail: ov + "% expense (your assumption)" };
   const well = isWellSeptic(row);
   const poh = pohShare(row);
   const toh = tohShareApprox(row);
@@ -1063,15 +905,7 @@ function filterCore() {
   } else {
     list = tabListings(DATA.listings.slice());
     if (onlyNew) list = list.filter(x => x.is_new);
-    if (tab === "all_qualified" && sfFilter) list = list.filter(x => x.group === sfFilter);
   }
-  if (favOnly) list = list.filter(isFav);
-  if (minRating === "none") list = list.filter(x => getRating(x) == null);
-  else if (minRating) list = list.filter(x => (getRating(x) || 0) >= +minRating);
-  if (statusFilter === "new") list = list.filter(x => !getStatus(x.id));
-  else if (statusFilter) list = list.filter(x => getStatus(x.id) === statusFilter);
-  if (!showPassed && statusFilter !== "Pass") list = list.filter(x => !isPassed(x));
-  list = list.filter(payOK);
   if (st) list = list.filter(x => x.state === st);
   if (pmin != null) list = list.filter(x => x.price != null && x.price >= pmin);
   if (pmax != null) list = list.filter(x => x.price != null && x.price <= pmax);
@@ -1342,18 +1176,7 @@ function scoreBadgeHTML(row, extraClass) {
 }
 
 function sortValue(row, key) {
-  if (key === "fav") return isFav(row) ? 1 : 0;
-  if (key === "rating") return getRating(row);
-  if (key === "saved") return SAVED_IDS.has(String(row.id)) ? 1 : 0;
-  if (key === "lot_rent") return uwInfo(row).rent;
-  if (key === "noi_est") return uwInfo(row).noi;
-  if (key === "true_noi") return uwInfo(row).trueNoi;
-  if (key === "true_cap") return uwInfo(row).trueCap;
-  if (key === "dscr") return uwInfo(row).dscr;
-  if (key === "coc") return uwInfo(row).coc;
-  if (key === "payback") return uwInfo(row).payback;
-  if (key === "ppl") return uwInfo(row).ppl;
-  if (key === "status") { const v = getStatus(row.id); return v ? ({ Pursue: 1, Reviewing: 2, Pass: 4 }[v] || 3) : 3; }
+  if (key === "status") return getStatus(row.id) || "";
   if (key === "chase") return getChase(row.id) || "";
   if (key === "missing") return (row.missing_fields || []).length;
   if (key === "broker") return (row.broker_name || row.brokerage || "").toLowerCase();
@@ -1445,7 +1268,7 @@ function onHeaderClick(key) {
 }
 
 function defaultDir(key) {
-  return (key === "price" || key === "cap" || key === "occupancy" || key === "pop3" || key === "is_new" || key === "score" || key === "toh" || key === "poh" || key === "est_value" || key === "vs_ask" || key === "purchase_cap" || key === "market_cap" || key === "noi" || key === "ppl" || key === "acres" || key === "added" || key === "dom" || key === "fav" || key === "rating" || key === "saved" || key === "lot_rent" || key === "noi_est" || key === "true_noi" || key === "true_cap" || key === "dscr" || key === "coc") ? "desc" : "asc";
+  return (key === "price" || key === "cap" || key === "occupancy" || key === "pop3" || key === "is_new" || key === "score" || key === "toh" || key === "poh" || key === "est_value" || key === "vs_ask" || key === "purchase_cap" || key === "market_cap" || key === "noi" || key === "ppl" || key === "acres" || key === "added" || key === "dom") ? "desc" : "asc";
 }
 function clearSorts() { sorts = []; saveJSON(LS.sorts, sorts); render(); }
 function setSortMode(mode) {
@@ -1472,8 +1295,8 @@ function statusSelect(id, kind) {
     return `<select data-chase="${id}" onclick="event.stopPropagation()">${opts}</select>`;
   }
   const cur = getStatus(id);
-  const opts = MAIN_STATUS.map(s => `<option value="${esc(s)}"${s===cur?" selected":""}>${s || "New"}</option>`).join("");
-  return `<select class="status-sel st-${esc(cur || "New")}" data-status="${id}" onclick="event.stopPropagation()">${opts}</select>`;
+  const opts = MAIN_STATUS.map(s => `<option value="${esc(s)}"${s===cur?" selected":""}>${s || "—"}</option>`).join("");
+  return `<select data-status="${id}" onclick="event.stopPropagation()">${opts}</select>`;
 }
 
 function pills(row) {
@@ -1496,16 +1319,6 @@ function cardPhoto(row) {
   return `<img class="card-img" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">${ph}`;
 }
 
-function uwCardLine(row) {
-  const u = uwInfo(row);
-  if (u.noi == null) return "";
-  const bits = [];
-  bits.push((u.noiEst ? "Est. NOI " : "NOI ") + moneyCompact(u.noi));
-  if (u.trueCap != null) bits.push("True cap " + pctLabel(u.trueCap, 1));
-  if (u.dscr != null) bits.push("DSCR " + u.dscr.toFixed(2));
-  if (u.payback != null) bits.push(u.payback.toFixed(1) + " yr payback");
-  return `<div class="uw-line" title="${esc(uwTooltip(row))}">${bits.map(b => `<span>${esc(b)}</span>`).join("")}</div>`;
-}
 function cardHTML(row) {
   const miss = (row.missing_fields || []).map(esc).join(", ");
   const brokerBits = [];
@@ -1555,70 +1368,50 @@ function cardHTML(row) {
     </div>
     <div class="card-body">
       <div class="price-row">${compare}</div>
-      <h3><a href="#park=${encodeURIComponent(listingKey(row))}" onclick="event.stopPropagation()">${esc(row.name)}</a> <a class="ext" href="${esc(row.url)}" target="_blank" rel="noopener" title="Open on Crexi" onclick="event.stopPropagation()">↗</a></h3>
+      <h3><a href="${esc(row.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(row.name)}</a></h3>
       <div class="meta">${esc(row.city)}, ${esc(row.state)}${row.address ? " · " + esc(row.address) : ""}</div>
       <div class="facts">${facts.map(f => `<span>${esc(f)}</span>`).join("")}</div>
       ${estLine}
       ${row.sf_terms ? `<div class="sf-line"><strong>Seller financing:</strong> ${esc(row.sf_terms)}</div>` : ""}
       ${row.group === "missing_info" && miss ? `<div class="missing-line"><strong>Missing:</strong> ${miss}</div>` : ""}
       ${brokerBits.length || contact.length ? `<div class="broker"><strong>Broker:</strong> ${brokerBits.join(" — ") || "n/a"}${contact.length ? " · " + contact.join(" · ") : " · contact n/a on the public listing"}</div>` : (row.group==="missing_info" ? `<div class="broker"><strong>Broker:</strong> n/a on the public listing</div>` : "")}
-      ${uwCardLine(row)}
-      <div class="rate-row">${favBtnHTML(row)}${starsHTML(row)}${row.group==="missing_info" ? "" : ""}</div>
+      ${row.note ? `<div class="note">${esc(row.note)}</div>` : ""}
+      ${flagLines}
+      <div class="card-notes"><textarea class="my-notes" data-notes="${esc(listingKey(row))}" rows="2" placeholder="Your notes…" onclick="event.stopPropagation()">${esc(getNotes(row))}</textarea></div>
       <div class="row-status"><label class="chk" onclick="event.stopPropagation()"><input type="checkbox" class="row-check" data-select="${esc(listingKey(row))}"${checked}> Select</label>${row.group==="missing_info" ? statusSelect(row.id,"chase") : statusSelect(row.id,"status")}</div>
     </div>
   </article>`;
 }
 
-const NUM_KEYS = new Set(["price","pads","ppl","lot_rent","noi_est","true_noi","true_cap","dscr","coc","payback","cap","est_value","vs_ask","purchase_cap","market_cap","toh","poh","dom","pop3","occupancy"]);
 function tableHTML(rows) {
   const cols = currentCols();
   const allSelected = rows.length && rows.every(r => selectedKeys.has(listingKey(r)));
   const head = cols.map(k => {
     const w = colWidths[k];
-    const style = w ? ` style="width:${w}px;min-width:${w}px;max-width:${w}px"` : "";
-    const thCls = NUM_KEYS.has(k) ? ' class="num"' : (k === "fav" ? ' class="favcol"' : "");
+    const style = w ? ` style="width:${w}px"` : "";
     let label;
     if (k === "sel") {
       label = `<input type="checkbox" class="row-check" id="selectAll"${allSelected ? " checked" : ""} title="Select all visible">`;
     } else {
       label = `${esc(COLS[k].label)}${headerIndicator(k)}`;
     }
-    return `<th data-key="${k}"${thCls}${style}><span class="th-label">${label}</span><span class="col-resizer" data-resize="${k}"></span></th>`;
+    return `<th data-key="${k}"${style}><span class="th-label">${label}</span><span class="col-resizer" data-resize="${k}"></span></th>`;
   }).join("");
   const body = rows.map(row => {
     const cells = cols.map(k => {
-      const cls = (k === "sel") ? ' class="sel-cell"' : (k === "act" ? ' class="act-cell"' : (k === "fav" ? ' class="favcol"' : (NUM_KEYS.has(k) ? ' class="num"' : "")));
+      const cls = (k === "sel") ? ' class="sel-cell"' : (k === "act" ? ' class="act-cell"' : "");
       return `<td${cls}>${cellHTML(row, k)}</td>`;
     }).join("");
     const deleted = isDeleted(row) ? " deleted" : "";
     return `<tr class="tr g-${row.group}${selectedId==row.id?" selected":""}${deleted}" data-id="${row.id}">${cells}</tr>`;
   }).join("");
-  return `<div class="table-wrap"><table class="grid" data-nosort data-noreorder data-nocollapse><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="table-wrap"><table class="grid"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 function cellHTML(row, k) {
   if (k === "status") return statusSelect(row.id, "status");
   if (k === "chase") return statusSelect(row.id, "chase");
-  if (k === "name") return `<div class="name"><a href="#park=${encodeURIComponent(listingKey(row))}" onclick="event.stopPropagation()" title="Open details">${esc(row.name)}</a> <a class="ext" href="${esc(row.url)}" target="_blank" rel="noopener" title="Open on Crexi" onclick="event.stopPropagation()">↗</a></div>`;
-  if (k === "fav") return favBtnHTML(row);
-  if (k === "rating") return starsHTML(row);
-  if (k === "saved") return SAVED_IDS.has(String(row.id)) ? `<span class="pill saved">Saved</span>` : "";
-  if (k === "ppl") { const u = uwInfo(row); return u.ppl == null ? "—" : money(Math.round(u.ppl)); }
-  if (k === "lot_rent") {
-    const u = uwInfo(row);
-    if (u.rent == null) return "—";
-    return `<span title="${esc(u.rentDetail)}">${money(Math.round(u.rent))}${u.rentEst ? ` <span class="est-tag">est</span>` : ""}</span>`;
-  }
-  if (k === "noi_est" || k === "true_noi" || k === "true_cap" || k === "dscr" || k === "coc" || k === "payback") {
-    const u = uwInfo(row);
-    const tip = esc(uwTooltip(row));
-    if (k === "noi_est") return u.noi == null ? `<span title="${tip}">—</span>` : `<span title="${tip}">${money(Math.round(u.noi))}${u.noiEst ? ` <span class="est-tag">est</span>` : ""}</span>`;
-    if (k === "true_noi") return u.trueNoi == null ? `<span title="${tip}">—</span>` : `<span class="${u.trueNoi < 0 ? "neg" : ""}" title="${tip}">${money(Math.round(u.trueNoi))}</span>`;
-    if (k === "true_cap") return u.trueCap == null ? `<span title="${tip}">—</span>` : `<span class="${u.trueCap >= 9 ? "pos" : u.trueCap < 6 ? "neg" : ""}" title="${tip}">${pctLabel(u.trueCap, 2)}</span>`;
-    if (k === "dscr") return u.dscr == null ? `<span title="${tip}">—</span>` : `<span class="${u.dscr >= 1.25 ? "pos" : u.dscr < 1 ? "neg" : "mid"}" title="${tip}">${u.dscr.toFixed(2)}</span>`;
-    if (k === "coc") return u.coc == null ? `<span title="${tip}">—</span>` : `<span class="${u.coc >= 8 ? "pos" : u.coc < 0 ? "neg" : ""}" title="${tip}">${pctLabel(u.coc, 1)}</span>`;
-    if (k === "payback") return u.payback == null ? `<span title="${tip}">—</span>` : `<span title="${tip}">${u.payback.toFixed(1)}</span>`;
-  }
+  if (k === "name") return `<div class="name"><a href="${esc(row.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(row.name)}</a></div>`;
   if (k === "price") return `<span class="p">${money(row.price)}</span>`;
   if (k === "pop3") return popFmt(row.pop3);
   if (k === "is_new") return row.is_new ? "New" : "Seen";
@@ -1691,7 +1484,7 @@ function popupHTML(row) {
     <div class="meta">${esc(row.city)}, ${esc(row.state)}</div>
     <div class="facts"><span>${dash(row.pads)} pads</span><span>TOH ${countFmt(row.toh)}</span><span>POH ${countFmt(row.poh)}</span><span>Score ${esc(score)}</span>${daysOnMarket(row)!=null?`<span>${daysOnMarket(row)} DOM</span>`:""}${estValueInfo(row).value!=null?`<span>Est. ${esc(money(Math.round(estValueInfo(row).value)))}</span>`:""}</div>
     ${miss}
-    <div style="margin-top:6px"><a href="#park=${encodeURIComponent(listingKey(row))}">Details</a> · <a href="${esc(row.url)}" target="_blank" rel="noopener">Open on Crexi</a></div>
+    <div style="margin-top:6px"><a href="${esc(row.url)}" target="_blank" rel="noopener">Open on Crexi</a></div>
   </div>`;
 }
 
@@ -1703,20 +1496,7 @@ function bindListEvents(root) {
     });
   });
   root.querySelectorAll("select[data-status]").forEach(s => {
-    s.addEventListener("change", () => { setStatus(+s.dataset.status, s.value); render(); renderCounts(); });
-  });
-  root.querySelectorAll("button.fav[data-fav]").forEach(b => {
-    b.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); toggleFav(b.dataset.fav); render(); });
-  });
-  root.querySelectorAll(".stars[data-rate-key] button[data-rate]").forEach(b => {
-    b.addEventListener("click", ev => {
-      ev.preventDefault(); ev.stopPropagation();
-      const key = b.closest(".stars").dataset.rateKey;
-      const v = +b.dataset.rate;
-      const cur = ratingMap()[key];
-      setRating(key, cur === v ? null : v);
-      render();
-    });
+    s.addEventListener("change", () => { setStatus(+s.dataset.status, s.value); });
   });
   root.querySelectorAll("select[data-chase]").forEach(s => {
     s.addEventListener("change", () => { setChase(+s.dataset.chase, s.value); });
@@ -1886,12 +1666,10 @@ function csvEscape(v) {
 function exportCsv() {
   const rows = filtered();
   const cols = currentCols().filter(k => k !== "sel" && k !== "act");
-  const headers = cols.map(k => k === "fav" ? "Favorite" : COLS[k].label).concat(["My notes", "Listing note", "URL"]);
+  const headers = cols.map(k => COLS[k].label).concat(["URL"]);
   const lines = [headers.map(csvEscape).join(",")];
   rows.forEach(row => {
     const cells = cols.map(k => csvEscape(exportCell(row, k)));
-    cells.push(csvEscape(getNotes(row) || ""));
-    cells.push(csvEscape(row.note || ""));
     cells.push(csvEscape(row.url || ""));
     lines.push(cells.join(","));
   });
@@ -1907,16 +1685,6 @@ function exportCsv() {
 }
 
 function exportCell(row, k) {
-  if (k === "fav") return isFav(row) ? "★" : "";
-  if (k === "rating") { const r = getRating(row); return r == null ? "" : r; }
-  if (k === "saved") return SAVED_IDS.has(String(row.id)) ? "Yes" : "";
-  if (k === "status") return getStatus(row.id) || "New";
-  const u = (["ppl","lot_rent","noi_est","true_noi","true_cap","dscr","coc","payback"].includes(k)) ? uwInfo(row) : null;
-  if (u) {
-    const v = { ppl: u.ppl, lot_rent: u.rent, noi_est: u.noi, true_noi: u.trueNoi, true_cap: u.trueCap, dscr: u.dscr, coc: u.coc, payback: u.payback }[k];
-    if (v == null) return "";
-    return (k === "dscr" || k === "true_cap" || k === "coc" || k === "payback") ? Math.round(v * 100) / 100 : Math.round(v);
-  }
   if (k === "status") return getStatus(row.id) || "";
   if (k === "chase") return getChase(row.id);
   if (k === "name") return row.name || "";
@@ -1966,15 +1734,9 @@ function renderList(rows) {
   const pane = document.getElementById("list");
   if (!rows.length) {
     pane.innerHTML = `<div class="empty">${showDeleted ? "No deleted listings in this view." : "No listings match these filters."}</div>`;
-    pane.dataset.empty = "1";
     return;
   }
-  const tw = pane.querySelector(".table-wrap");
-  const keep = { t: pane.scrollTop, l: pane.scrollLeft, tt: tw ? tw.scrollTop : 0, tl: tw ? tw.scrollLeft : 0 };
   pane.innerHTML = view === "table" ? tableHTML(rows) : `<div class="cards">${rows.map(cardHTML).join("")}</div>`;
-  pane.scrollTop = keep.t; pane.scrollLeft = keep.l;
-  const tw2 = pane.querySelector(".table-wrap");
-  if (tw2) { tw2.scrollTop = keep.tt; tw2.scrollLeft = keep.tl; }
   bindListEvents(pane);
 }
 
@@ -2033,26 +1795,18 @@ function selectListing(id, fromList) {
 }
 
 function renderCounts() {
-  const all = (DATA.listings || []).filter(x => !isDeleted(x) && (showPassed || !isPassed(x)));
+  const all = (DATA.listings || []).filter(x => !isDeleted(x));
   const n = g => all.filter(x => x.group === g).length;
   const setTxt = (id, val) => { const el = byId(id); if (el) el.textContent = val; };
   setTxt("n-all", n("seller_financing") + n("other_passes"));
   setTxt("n-sf", n("seller_financing"));
   setTxt("n-pass", n("other_passes"));
   setTxt("n-miss", n("missing_info"));
-  const savedCount = (DATA.saved || []).filter(x => !isDeleted(x) && (showPassed || !isPassed(x)) && x.saved_group === "MHP").length;
+  const savedCount = (DATA.saved || []).filter(x => !isDeleted(x)).length;
   setTxt("n-saved", savedCount);
   const tabBase = filterCoreIgnoringPoh();
   setTxt("n-pohcity", tabBase.filter(isPohCityMatch).length);
-  setTxt("n-pohparks", pohParksUniverse().filter(x => !isDeleted(x) && (showPassed || !isPassed(x))).filter(isPohCityMatch).length);
-  const nPassed = [].concat(DATA.listings || [], DATA.saved || [], DATA.pohPool || []).filter(x => !isDeleted(x) && isPassed(x));
-  const sp = byId("showPassed");
-  if (sp) {
-    const nUnique = new Set(nPassed.map(listingKey)).size;
-    sp.textContent = (showPassed ? "Hide passed" : "Show passed") + " (" + nUnique + ")";
-    sp.classList.toggle("on", showPassed);
-    sp.setAttribute("aria-pressed", showPassed ? "true" : "false");
-  }
+  setTxt("n-pohparks", pohParksUniverse().filter(x => !isDeleted(x)).filter(isPohCityMatch).length);
   const hdr = byId("hdr-counts");
   if (hdr) {
     hdr.innerHTML =
@@ -2195,15 +1949,6 @@ function renderToolbarState() {
   }
   const wrap = document.getElementById("savedGroupWrap");
   if (wrap) wrap.hidden = tab !== "crexi_saved";
-  const sfWrap = byId("sfWrap"); if (sfWrap) sfWrap.hidden = tab !== "all_qualified";
-  const nwWrap = byId("onlyNewWrap"); if (nwWrap) nwWrap.hidden = tab === "crexi_saved" || tab === "poh_parks";
-  const sfSel = byId("sfFilter"); if (sfSel && sfSel.value !== sfFilter) sfSel.value = sfFilter;
-  const mr = byId("minRating"); if (mr && mr.value !== minRating) mr.value = minRating;
-  const sf2 = byId("statusFilter"); if (sf2 && sf2.value !== statusFilter) sf2.value = statusFilter;
-  const fo = byId("favOnly");
-  if (fo) { fo.classList.toggle("on", favOnly); fo.setAttribute("aria-pressed", favOnly ? "true" : "false"); fo.textContent = (favOnly ? "★" : "☆") + " Favorites only"; }
-  const title = byId("listTitle");
-  if (title) title.textContent = ({ all_qualified: "All on-market", crexi_saved: "My Crexi saved", missing_info: "Missing info — chase broker", poh_parks: "POH parks, city services" })[tab] || "Listings";
   const nDel = deletedInUniverse().length;
   const showDel = document.getElementById("showDeleted");
   if (showDel) {
@@ -2223,7 +1968,6 @@ function renderToolbarState() {
 }
 
 function render() {
-  UW_CACHE = new Map();
   renderToolbarState();
   const core = filterCore();
   const rows = applyMapViewportFilter(core);
@@ -2235,15 +1979,6 @@ function render() {
   }
   renderList(rows);
   updateMap(core);
-  const dk = currentDetailKey();
-  const dv = byId("detailView");
-  if (dk && dv && !dv.hidden) {
-    const r = findRowByKey(dk);
-    if (r) {
-      const ta = dv.querySelector("textarea.my-notes");
-      if (!(ta && document.activeElement === ta)) renderDetail(r);
-    }
-  }
 }
 
 /* Rows of the current tab after the other filters (search, state, price, deleted)
@@ -2284,69 +2019,7 @@ function initMap() {
   });
 }
 
-const ASSUME_IDS = { Occ: "occ", Exp: "exp", Mgmt: "mgmt", Res: "res", Tax: "tax", Oldtax: "oldtax", Down: "down", Rate: "rate", Amort: "amort", Maxpb: "maxpb" };
-function fillAssume() {
-  Object.keys(ASSUME_IDS).forEach(id => { const el = byId("as" + id); if (el) el.value = A[ASSUME_IDS[id]] == null ? "" : A[ASSUME_IDS[id]]; });
-}
-function bindAssume() {
-  fillAssume();
-  Object.keys(ASSUME_IDS).forEach(id => {
-    const el = byId("as" + id);
-    if (!el) return;
-    el.addEventListener("input", () => {
-      const k = ASSUME_IDS[id];
-      const raw = el.value.trim();
-      if (raw === "") {
-        if (ADEF[k] !== "") return;
-        A[k] = "";
-      } else {
-        const v = parseFloat(raw);
-        if (isNaN(v) || v < 0) return;
-        A[k] = v;
-      }
-      saveJSON(LS.assume, A);
-      applyAssumeToEst();
-      render(); renderCounts();
-    });
-  });
-  const r = byId("asReset");
-  if (r) r.addEventListener("click", () => { A = Object.assign({}, ADEF); saveJSON(LS.assume, A); applyAssumeToEst(); fillAssume(); render(); renderCounts(); });
-}
-function resetLayout() {
-  if (window.boxdragReset) { try { window.boxdragReset(); } catch (e) {} }
-  colOrder = { main: null, miss: null, saved: null, poh: null };
-  saveJSON(LS.colOrder, colOrder);
-  colWidths = {};
-  saveJSON(LS.colWidths, colWidths);
-  mapWidth = 34; saveJSON(LS.mapWidth, mapWidth);
-  applyMapWidth();
-  render();
-}
 function bindChrome() {
-  bindAssume();
-  document.querySelectorAll("[data-mob-toggle]").forEach(b => b.addEventListener("click", () => {
-    const el = byId(b.dataset.mobToggle);
-    if (!el) return;
-    const open = !el.classList.contains("mob-open");
-    el.classList.toggle("mob-open", open);
-    b.setAttribute("aria-expanded", open ? "true" : "false");
-  }));
-  const fo = byId("favOnly");
-  if (fo) fo.addEventListener("click", () => { favOnly = !favOnly; saveJSON(LS.favOnly, favOnly); render(); });
-  const sp = byId("showPassed");
-  if (sp) sp.addEventListener("click", () => { showPassed = !showPassed; saveJSON(LS.showPassed, showPassed); render(); renderCounts(); });
-  const rl = byId("resetLayout");
-  if (rl) rl.addEventListener("click", resetLayout);
-  const sfSel = byId("sfFilter");
-  if (sfSel) sfSel.addEventListener("change", () => { sfFilter = sfSel.value; saveJSON(LS.sfFilter, sfFilter); render(); });
-  const mr = byId("minRating");
-  if (mr) mr.addEventListener("change", () => { minRating = mr.value; saveJSON(LS.minRating, minRating); render(); });
-  const stf = byId("statusFilter");
-  if (stf) stf.addEventListener("change", () => { statusFilter = stf.value; saveJSON(LS.statusFilter, statusFilter); render(); });
-  document.addEventListener("click", ev => {
-    const menu = byId("toolsMenu");
-    if (menu && menu.open && !ev.target.closest("#toolsMenu")) menu.open = false;
-  });
   document.querySelectorAll(".tab[data-tab]").forEach(t => t.addEventListener("click", () => {
     tab = t.dataset.tab; saveJSON(LS.tab, tab); selectedId = null; fillStates(); render();
   }));
@@ -2441,10 +2114,10 @@ function bindChrome() {
       deleteRows(rows);
     });
   }
-  const expNotes = document.getElementById("exportRatings");
+  const expNotes = document.getElementById("exportNotes");
   if (expNotes) expNotes.addEventListener("click", exportNotesJson);
-  const impNotes = document.getElementById("importRatings");
-  const impFile = document.getElementById("importRatingsFile");
+  const impNotes = document.getElementById("importNotes");
+  const impFile = document.getElementById("importNotesFile");
   if (impNotes && impFile) {
     impNotes.addEventListener("click", () => impFile.click());
     impFile.addEventListener("change", () => {
@@ -2457,13 +2130,8 @@ function bindChrome() {
 
 function exportNotesJson() {
   const payload = {
-    version: 2,
+    version: 1,
     exported_at: new Date().toISOString(),
-    favorites: favMap(),
-    ratings: ratingMap(),
-    statuses: statusMap(),
-    chase: chaseMap(),
-    assumptions: A,
     notes: notesMap(),
     deleted: deletedState().keys,
     capOverrides: capOverrideMap(),
@@ -2473,7 +2141,7 @@ function exportNotesJson() {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "mhp-deal-tracker-ratings-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.download = "mhp-deal-tracker-notes.json";
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -2488,36 +2156,12 @@ function importNotesJson(file) {
       if (notes && typeof notes === "object" && !Array.isArray(notes)) {
         const m = notesMap();
         Object.keys(notes).forEach(k => {
-          if (["version","exported_at","deleted","capOverrides","valueOverrides","scoreOverrides","favorites","ratings","statuses","chase","assumptions"].includes(k)) return;
+          if (k === "version" || k === "exported_at" || k === "deleted" || k === "capOverrides" || k === "valueOverrides" || k === "scoreOverrides") return;
           const v = notes[k];
           if (v == null || v === "") delete m[k];
           else if (typeof v === "string" || typeof v === "number") m[k] = String(v);
         });
         saveJSON(LS.notes, m);
-      }
-      if (data.favorites && typeof data.favorites === "object") {
-        const m = favMap();
-        Object.keys(data.favorites).forEach(k => { if (data.favorites[k]) m[k] = 1; else delete m[k]; });
-        saveJSON(LS.fav, m);
-      }
-      if (data.ratings && typeof data.ratings === "object") {
-        const m = ratingMap();
-        Object.keys(data.ratings).forEach(k => { const v = Number(data.ratings[k]); if (v >= 1 && v <= 5) m[k] = Math.round(v); });
-        saveJSON(LS.rating, m);
-      }
-      if (data.statuses && typeof data.statuses === "object") {
-        const m = statusMap();
-        Object.keys(data.statuses).forEach(k => { const v = data.statuses[k]; if (MAIN_STATUS.includes(v) && v) m[k] = v; else if (STATUS_MIGRATE[v]) m[k] = STATUS_MIGRATE[v]; });
-        saveJSON(LS.status2, m);
-      }
-      if (data.chase && typeof data.chase === "object") {
-        const m = chaseMap();
-        Object.keys(data.chase).forEach(k => { if (CHASE_STATUS.includes(data.chase[k])) m[k] = data.chase[k]; });
-        saveJSON(LS.chase, m);
-      }
-      if (data.assumptions && typeof data.assumptions === "object") {
-        Object.keys(ADEF).forEach(k => { if (k in data.assumptions) A[k] = data.assumptions[k]; });
-        saveJSON(LS.assume, A); applyAssumeToEst(); fillAssume();
       }
       if (data.deleted) {
         const d = deletedKeySet();
@@ -2561,25 +2205,19 @@ function importNotesJson(file) {
 function main() {
   sorts = loadJSON(LS.sorts, []);
   sortMode = loadJSON(LS.mode, "multi") || "multi";
-  view = loadJSON(LS.view, "table") || "table";
+  view = loadJSON(LS.view, "cards") || "cards";
   tab = loadJSON(LS.tab, "all_qualified") || "all_qualified";
   colOrder = loadJSON(LS.colOrder, { main: null, miss: null, saved: null }) || { main: null, miss: null, saved: null };
   colWidths = loadJSON(LS.colWidths, {}) || {};
   try { localStorage.removeItem("mhpDealTracker.showMap.v1"); } catch (e) {}
   const savedSize = loadJSON(LS.cardSize, "m");
   cardSize = (savedSize === "s" || savedSize === "l") ? savedSize : "m";
-  mapWidth = clampMapWidth(loadJSON(LS.mapWidth, 34));
-  favOnly = loadJSON(LS.favOnly, false) === true;
-  showPassed = loadJSON(LS.showPassed, false) === true;
-  sfFilter = loadJSON(LS.sfFilter, "") || "";
-  minRating = String(loadJSON(LS.minRating, "") || "");
-  statusFilter = loadJSON(LS.statusFilter, "") || "";
+  mapWidth = clampMapWidth(loadJSON(LS.mapWidth, 48));
   showMap = loadJSON(LS.showMap, true) !== false;
   onlyOnMap = loadJSON(LS.onlyOnMap, false) === true;
   showDeleted = loadJSON(LS.showDeleted, false) === true;
   pohCityOnly = loadJSON(LS.pohCity, false) === true;
-  if (tab === "seller_financing" || tab === "other_passes") { sfFilter = tab; tab = "all_qualified"; }
-  if (!["all_qualified","missing_info","crexi_saved","poh_parks"].includes(tab)) tab = "all_qualified";
+  if (!["all_qualified","seller_financing","other_passes","missing_info","crexi_saved","poh_parks"].includes(tab)) tab = "all_qualified";
   return Promise.all([
     fetch(DATA_URL).then(res => {
       if (!res.ok) throw new Error(res.status + " " + res.statusText);
@@ -2593,155 +2231,15 @@ function main() {
       DATA.saved = saved.listings || saved.saved || [];
       DATA.pohPool = (pohPool && pohPool.listings) || [];
       if (est && typeof est === "object") EST = Object.assign(EST, est);
-      applyAssumeToEst();
       enrichFromSaved();
-      SAVED_IDS = new Set((DATA.saved || []).map(x => String(x.id)));
-      const asof = byId("asof"); if (asof) asof.textContent = "Updated " + (DATA.as_of_label || DATA.as_of || "");
+      const asof = byId("asof"); if (asof) asof.textContent = "As of " + (DATA.as_of_label || DATA.as_of || "");
       fillStates();
       renderCounts();
       initMap();
       bindChrome();
       render();
-      window.addEventListener("hashchange", route);
-      route();
       setTimeout(() => map.invalidateSize(), 100);
     });
-}
-
-/* ---------- Detail page (#park=<id>) ---------- */
-function findRowByKey(key) {
-  const k = String(key);
-  const lists = [DATA.listings || [], DATA.saved || [], DATA.pohPool || []];
-  for (const list of lists) {
-    const hit = list.find(x => listingKey(x) === k || String(x.id) === k);
-    if (hit) return hit;
-  }
-  return null;
-}
-function kvTable(rows, h1, h2) {
-  const body = rows.filter(r => r).map(r => `<tr><td>${esc(r[0])}</td><td${r[2] ? ` title="${esc(r[2])}"` : ""}>${r[1] == null || r[1] === "" ? "—" : r[1]}</td></tr>`).join("");
-  return `<div class="tw"><table class="kv"><thead><tr><th>${esc(h1 || "Item")}</th><th>${esc(h2 || "Value")}</th></tr></thead><tbody>${body}</tbody></table></div>`;
-}
-function detailHTML(row) {
-  const key = listingKey(row);
-  const u = uwInfo(row);
-  const ev = estValueInfo(row);
-  const sc = scoreInfo(row);
-  const dom = daysOnMarket(row);
-  const addr = row.address || [row.city, row.state].filter(Boolean).join(", ");
-  const gmaps = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(addr || row.name);
-  const lv = "https://apps.spatialstream.com/landvision/";
-  const groupLabel = SAVED_IDS.has(String(row.id)) ? "My Crexi saved" : ((GROUPS[row.group] || {}).label || "");
-  const f2 = v => v == null ? null : money(Math.round(v));
-  const listing = [
-    ["Asking price", esc(money(row.price))],
-    ["Lots / pads", esc(dash(row.pads))],
-    ["TOH", esc(countFmt(row.toh))],
-    ["POH", esc(countFmt(row.poh))],
-    ["Occupancy", esc(dash(row.occupancy))],
-    ["Listed cap", esc(dash(row.cap))],
-    ["Listing NOI", row.noi ? esc(row.noi) : null],
-    ["Utilities", esc(dash(row.utilities))],
-    ["3-mile population", esc(popFmt(row.pop3))],
-    ["Seller financing", esc(row.sf_terms || "n/a")],
-    ["Days on market", dom == null ? null : String(dom), domTooltip(row)],
-    ["Acres", row.acres ? esc(row.acres) : null],
-    ["Address", esc(addr)],
-    ["Type", esc(row.property_type || row.saved_group || "MHP")],
-    ["Listing note", row.note ? esc(row.note) : null],
-  ];
-  (row.score_flags || []).forEach(f => listing.push(["Flag", esc(f)]));
-  const uw = [
-    ["Lots used", u.lots == null ? null : String(u.lots) + (u.lotsEst ? ' <span class="est-tag">est</span>' : ""), u.lotsDetail],
-    ["Lot rent", u.rent == null ? null : money(Math.round(u.rent)) + (u.rentEst ? ' <span class="est-tag">est</span>' : ""), u.rentDetail],
-    ["Collected income", f2(u.egi), u.egiDetail],
-    [u.noiEst ? "Est. NOI (estimate)" : "Listing NOI", f2(u.noi), u.noiDetail],
-    ["− Management (" + aVal("mgmt") + "%)", f2(u.mgmt)],
-    ["− Reserves ($" + aVal("res") + "/lot)", f2(u.reserves)],
-    ["− Tax reset", f2(u.taxReset), u.price ? ("New tax " + money(Math.round(u.newTax)) + " − old tax " + money(Math.round(u.oldTax))) : ""],
-    ["True NOI", f2(u.trueNoi)],
-    ["True cap", u.trueCap == null ? null : pctLabel(u.trueCap, 2)],
-    ["Price per lot", f2(u.ppl)],
-    ["Debt service / yr", f2(u.ds), aVal("down") + "% down, " + aVal("rate") + "%, " + aVal("amort") + "-yr"],
-    ["DSCR", u.dscr == null ? null : u.dscr.toFixed(2)],
-    ["Cash-on-cash", u.coc == null ? null : pctLabel(u.coc, 1)],
-    ["Payback (yrs)", u.payback == null ? null : u.payback.toFixed(1)],
-  ];
-  const val = ev.insufficient ? [["Est. Value", null, ev.tooltip]] : [
-    ["Est. Value", money(Math.round(ev.value)) + (ev.edited ? ' <span class="est-tag">edited</span>' : ""), ev.tooltip],
-    ["Confidence", esc(ev.confidence || "")],
-    ["Purchase cap", pctLabel(ev.purchaseCap, 2)],
-    ["Market cap", pctLabel(ev.cap, 2)],
-    ["Value vs ask", esc(vsAskLabel(ev))],
-  ];
-  const scoreRows = sc.factors.map(f => `<tr><td>${esc(f.label)}</td><td class="num">${f.weight}</td><td class="num">${f.points == null ? "—" : f.points}</td><td class="wrap">${esc(f.detail || "")}</td></tr>`).join("");
-  const broker = [
-    ["Broker", esc(row.broker_name || "n/a")],
-    ["Brokerage", esc(row.brokerage || "n/a")],
-    ["Phone", esc(row.broker_phone || "n/a")],
-    ["Email", row.broker_email ? `<a href="mailto:${esc(row.broker_email)}">${esc(row.broker_email)}</a>` : "n/a"],
-    (row.missing_fields || []).length ? ["Missing on listing", esc(row.missing_fields.join(", "))] : null,
-  ];
-  const photo = row.thumbnail ? `<img class="detail-photo" src="${esc(row.thumbnail)}" alt="" referrerpolicy="no-referrer">` : `<div class="card-ph static">${esc(row.name)}</div>`;
-  return `<div class="detail-wrap">
-    <a class="back-btn" href="#" id="backBtn">← Back to list</a>
-    <header class="detail-head">
-      <div class="kicker">${esc([row.city, row.state].filter(Boolean).join(", "))}${groupLabel ? " · " + esc(groupLabel) : ""}</div>
-      <h1>${esc(row.name)}</h1>
-      <div class="detail-actions">
-        ${favBtnHTML(row)}${starsHTML(row)}${statusSelect(row.id, "status")}
-        <span class="detail-score">Score ${scoreBadgeHTML(row, "in-table")}</span>
-        <span class="spacer"></span>
-        <a class="btn" href="${esc(row.url)}" target="_blank" rel="noopener">Crexi ↗</a>
-        <a class="btn" href="${esc(gmaps)}" target="_blank" rel="noopener">Google Maps ↗</a>
-        <a class="btn" href="${lv}" target="_blank" rel="noopener" title="Owner portfolio: search ${esc(addr)} in LandVision">LandVision owner ↗</a>
-      </div>
-    </header>
-    <div class="detail-grid" data-boxdrag>
-      <section class="panel" id="d-photo"><div class="panel-head"><h2>Photo</h2></div>${photo}</section>
-      <section class="panel" id="d-uw"><div class="panel-head"><h2>Underwriting</h2></div>${kvTable(uw, "Line", "Amount")}</section>
-      <section class="panel" id="d-listing"><div class="panel-head"><h2>Listing</h2></div>${kvTable(listing, "Field", "Value")}</section>
-      <section class="panel" id="d-value"><div class="panel-head"><h2>Value</h2></div>${kvTable(val, "Measure", "Value")}</section>
-      <section class="panel" id="d-score"><div class="panel-head"><h2>Score breakdown</h2></div><div class="tw"><table class="kv"><thead><tr><th>Factor</th><th class="num">Weight</th><th class="num">Points</th><th>Basis</th></tr></thead><tbody>${scoreRows}</tbody></table></div></section>
-      <section class="panel" id="d-broker"><div class="panel-head"><h2>Broker</h2></div>${kvTable(broker, "Field", "Value")}</section>
-      <section class="panel" id="d-notes"><div class="panel-head"><h2>My notes</h2></div><textarea class="my-notes big" data-notes="${esc(key)}" rows="7" placeholder="Your notes (saved in this browser)…">${esc(getNotes(row))}</textarea></section>
-    </div>
-  </div>`;
-}
-function renderDetail(row) {
-  const dv = byId("detailView");
-  dv.innerHTML = detailHTML(row);
-  bindListEvents(dv);
-  const back = byId("backBtn");
-  if (back) back.addEventListener("click", ev => {
-    ev.preventDefault();
-    if (history.length > 1 && cameFromList) history.back();
-    else { location.hash = ""; }
-  });
-}
-let cameFromList = false;
-let routeCount = 0;
-function currentDetailKey() {
-  const m = /^#park=(.+)$/.exec(location.hash || "");
-  return m ? decodeURIComponent(m[1]) : null;
-}
-function route() {
-  const key = currentDetailKey();
-  const lv = byId("listView"), dv = byId("detailView");
-  const row = key ? findRowByKey(key) : null;
-  if (row) {
-    cameFromList = routeCount > 0 && !lv.hidden ? true : (routeCount > 0 ? cameFromList : false);
-    routeCount++;
-    UW_CACHE = new Map();
-    lv.hidden = true; dv.hidden = false;
-    renderDetail(row);
-    window.scrollTo(0, 0);
-  } else {
-    routeCount++;
-    dv.hidden = true; dv.innerHTML = ""; lv.hidden = false;
-    render(); renderCounts();
-    if (map) setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 60);
-  }
 }
 
 main().catch(err => {
