@@ -2173,10 +2173,59 @@ function renderCounts() {
   }
 }
 
+/* Draggable divider between the deals list and the map. Map width is stored as a
+   percentage of the split (15–70%), shared with the toolbar Width slider and
+   persisted in localStorage. Double-click resets to the 48% default. */
+const DEFAULT_MAP_WIDTH = 48;
+function bindSplitHandle() {
+  const handle = document.getElementById("splitHandle");
+  const split = document.getElementById("split");
+  if (!handle || !split || handle.dataset.bound) return;
+  handle.dataset.bound = "1";
+  let dragging = false;
+  const setFromX = clientX => {
+    const r = split.getBoundingClientRect();
+    if (!r.width) return;
+    mapWidth = clampMapWidth(((r.right - clientX) / r.width) * 100);
+    applyMapWidth();
+  };
+  handle.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    dragging = true;
+    handle.classList.add("dragging");
+    document.body.classList.add("split-dragging");
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+  handle.addEventListener("pointermove", e => { if (dragging) setFromX(e.clientX); });
+  const end = e => {
+    if (!dragging) return;
+    dragging = false;
+    handle.classList.remove("dragging");
+    document.body.classList.remove("split-dragging");
+    saveJSON(LS.mapWidth, mapWidth);
+    applyMapWidth();
+  };
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+  handle.addEventListener("dblclick", () => {
+    mapWidth = DEFAULT_MAP_WIDTH;
+    saveJSON(LS.mapWidth, mapWidth);
+    applyMapWidth();
+  });
+  handle.addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    mapWidth = clampMapWidth(mapWidth + (e.key === "ArrowLeft" ? 2 : -2));
+    saveJSON(LS.mapWidth, mapWidth);
+    applyMapWidth();
+  });
+}
+
 function clampMapWidth(n) {
   const v = Number(n);
   if (isNaN(v)) return 48;
-  return Math.max(20, Math.min(70, Math.round(v)));
+  return Math.max(15, Math.min(70, Math.round(v)));
 }
 function applyMapWidth() {
   const split = document.getElementById("split") || document.querySelector(".split");
@@ -2421,6 +2470,7 @@ function bindChrome() {
       if (ev.target.closest("#addSort")) addSort();
     });
   }
+  bindSplitHandle();
   const mapSlider = document.getElementById("mapWidth");
   if (mapSlider) {
     mapSlider.addEventListener("input", () => {

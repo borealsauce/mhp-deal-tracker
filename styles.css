@@ -670,3 +670,35 @@ body.card-l .cards > article.card.bc { max-width: 1100px; }
 @media (max-width: 1000px) {
   .cards > article.card.bc, body.card-s .cards > article.card.bc, body.card-l .cards > article.card.bc { max-width: 100%; }
 }
+
+/* ---- Draggable divider between list and map ---- */
+.split { position: relative; }
+.split-handle {
+  position: absolute; top: 0; bottom: 0; z-index: 600;
+  right: var(--map-width, 48%);
+  width: 12px; margin-right: -6px;
+  cursor: col-resize; touch-action: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.split-handle .split-grip {
+  width: 6px; height: 56px; border-radius: 4px;
+  background: #c5cad1;
+  background-image: radial-gradient(circle, #6b7280 1px, transparent 1.4px);
+  background-size: 6px 8px; background-position: center;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.8);
+  transition: background-color .15s, height .15s;
+}
+.split-handle:hover .split-grip, .split-handle:focus-visible .split-grip { background-color: #0f1720; height: 72px; }
+.split-handle.dragging .split-grip { background-color: #0f1720; height: 88px; }
+.split-handle:focus { outline: none; }
+body.split-dragging { cursor: col-resize !important; user-select: none !important; }
+body.split-dragging iframe, body.split-dragging .leaflet-container { pointer-events: none; }
+body.map-off .split-handle { display: none; }
+@media (max-width: 900px) { .split-handle { display: none; } }
+
+/* Cards grow with the left pane when the map is shrunk (still 1 per row). */
+.cards > article.card.bc, body.card-s .cards > article.card.bc, body.card-l .cards > article.card.bc { max-width: none; }
+/* Use the full card width: data area and spec columns expand with the card. */
+.bc .bc-data { max-width: none; }
+.bc .bc-specs { max-width: none; }
+.bc .bc-tiles { max-width: none; }
