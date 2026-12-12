@@ -1644,7 +1644,7 @@ function blendedCardHTML(row) {
   // Spec column 2: park facts
   const padsTxt = dash(row.pads);
   let col2 = bcRow("Pads", esc(padsTxt));
-  if (isMhp) col2 += bcRow("TOH / POH", `${esc(countFmt(row.toh))} / ${esc(countFmt(row.poh))}`);
+  if (isMhp) col2 += bcRow("TOH / POH", `${typeof row.toh === "number" ? row.toh : "—"} / ${typeof row.poh === "number" ? row.poh : "—"}`);
   col2 += bcRow("Occupancy", esc(dash(row.occupancy)));
   col2 += bcRow("Utilities", esc(dash(row.utilities)));
   col2 += bcRow("3-mi pop", row.pop3 == null ? "—" : Number(row.pop3).toLocaleString("en-US"));
@@ -1654,7 +1654,7 @@ function blendedCardHTML(row) {
   // Badge pills
   const chips = [];
   if (padsTxt !== "n/a") chips.push(`${esc(padsTxt)} pads`);
-  if (isMhp && (typeof row.toh === "number" || typeof row.poh === "number")) chips.push(`TOH ${esc(countFmt(row.toh))} · POH ${esc(countFmt(row.poh))}`);
+  if (isMhp && (typeof row.toh === "number" || typeof row.poh === "number")) chips.push(`TOH ${typeof row.toh === "number" ? row.toh : "—"} · POH ${typeof row.poh === "number" ? row.poh : "—"}`);
   if (dash(row.utilities) !== "n/a") chips.push(esc(row.utilities));
   if (row.pop3 != null) chips.push(`3-mi pop ${Number(row.pop3).toLocaleString("en-US")}`);
   const chipHTML = chips.length ? `<div class="bc-chips">${chips.map(c => `<span class="bc-chip">${c}</span>`).join("")}</div>` : "";
@@ -1691,7 +1691,6 @@ function blendedCardHTML(row) {
     <div class="bc-foot">
       ${row.group === "missing_info" && miss ? `<div class="missing-line"><strong>Missing:</strong> ${miss}</div>` : ""}
       ${brokerBits.length || contact.length ? `<div class="broker"><strong>Broker:</strong> ${brokerBits.join(" — ") || "n/a"}${contact.length ? " · " + contact.join(" · ") : " · contact n/a on the public listing"}</div>` : (row.group==="missing_info" ? `<div class="broker"><strong>Broker:</strong> n/a on the public listing</div>` : "")}
-      ${row.note ? `<div class="note">${esc(row.note)}</div>` : ""}
       ${flagLines}
       <div class="bc-actions">
         <textarea class="my-notes" data-notes="${esc(key)}" rows="1" placeholder="Your notes…" onclick="event.stopPropagation()">${esc(getNotes(row))}</textarea>
