@@ -1584,7 +1584,12 @@ function cardPhoto(row) {
   return `<img class="card-img" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">${ph}`;
 }
 
-function cardHTML(row) {
+function bcRow(k, v, title) {
+  return `<div class="bc-r"${title ? ` title="${esc(title)}"` : ""}><span class="bc-k">${esc(k)}</span><span class="bc-v">${v}</span></div>`;
+}
+function bcDash(title) { return `<span class="bc-na"${title ? ` title="${esc(title)}"` : ""}>—</span>`; }
+
+function blendedCardHTML(row) {
   const miss = (row.missing_fields || []).map(esc).join(", ");
   const brokerBits = [];
   if (row.broker_name) brokerBits.push(esc(row.broker_name));
@@ -1592,62 +1597,112 @@ function cardHTML(row) {
   const contact = [];
   if (row.broker_phone) contact.push(esc(row.broker_phone));
   if (row.broker_email) contact.push(`<a href="mailto:${esc(row.broker_email)}" onclick="event.stopPropagation()">${esc(row.broker_email)}</a>`);
-  const facts = [
-    `${dash(row.pads)} pads`,
-    `TOH ${countFmt(row.toh)}`,
-    `POH ${countFmt(row.poh)}`,
-  ];
-  if (dash(row.cap) !== "n/a") facts.push(`${dash(row.cap)} cap`);
-  if (dash(row.occupancy) !== "n/a") facts.push(`${dash(row.occupancy)} occ`);
-  if (row.acres) facts.push(row.acres + " ac");
   const flagLines = (row.score_flags || []).map(f => `<div class="flag-line">${esc(f)}</div>`).join("");
+  const isMhp = isMhpRow(row);
   const ev = estValueInfo(row);
-  const vsCls = ev.insufficient ? "" : ("vs-ask pct " + (ev.edited ? "edited" : (ev.color || "")));
-  const estCls = ev.insufficient ? "est-bit" : ("est-bit vs-ask " + (ev.edited ? "edited" : (ev.color || "")));
-  const askLabel = moneyCompact(row.price);
-  let compare;
-  if (ev.insufficient) {
-    compare = `<div class="price-compare"><span class="ask">${esc(askLabel)}</span></div>`;
+  const key = listingKey(row);
+  const ok = !ev.insufficient && ev.value != null;
+  const resetBtn = ev.edited ? ` <button type="button" class="reset-est" data-est-reset="${esc(key)}" title="Reset to calculated value" onclick="event.stopPropagation()">Reset</button>` : "";
+
+  // Headline KPI tiles
+  const tile = (k, v, cls) => `<div class="bc-tile"><div class="bc-tk">${esc(k)}</div><div class="bc-tv ${cls || ""}">${v}</div></div>`;
+  const askTile = tile("Ask", row.price == null || row.price === "" ? `<span class="bc-na">Unpriced</span>` : esc(moneyCompact(row.price)));
+  let estTile, vsTile;
+  if (ok) {
+    estTile = tile("Est. value", `${confDot(ev.confidence)}<button type="button" class="est-btn bc-edit${ev.edited ? " est-edited" : ""}" data-value-edit="${esc(key)}" title="${esc(ev.tooltip)}" onclick="event.stopPropagation()">${esc(moneyCompact(ev.value))}</button>${ev.edited ? ` <span class="edited-mark">edited</span>` : ""}${resetBtn}`);
+    const vsCls = ev.edited ? "edited" : (ev.color || "");
+    vsTile = tile("Value vs ask", `<span class="vs-ask ${vsCls}" title="${esc(ev.tooltip)}">${esc(vsAskLabel(ev))}</span>`);
   } else {
-    const pct = ev.vsAsk == null ? "" : ` <span class="${vsCls}">· ${esc(vsAskLabel(ev))}</span>`;
-    compare = `<div class="price-compare" title="${esc(ev.tooltip)}"><span class="ask">${esc(askLabel)}</span><span class="sep">/</span><button type="button" class="${estCls}" data-value-edit="${esc(listingKey(row))}" onclick="event.stopPropagation()">Est. ${esc(moneyCompact(ev.value))}</button>${pct}</div>`;
+    estTile = tile("Est. value", bcDash(ev.tooltip));
+    vsTile = tile("Value vs ask", bcDash(ev.tooltip));
   }
-  const resetBtn = ev.edited ? ` <button type="button" class="reset-est" data-est-reset="${esc(listingKey(row))}" title="Reset to calculated value" onclick="event.stopPropagation()">Reset</button>` : "";
-  const editedMark = ev.edited ? ` <span class="edited-mark">edited</span>` : "";
-  const estLine = ev.insufficient
-    ? `<div class="est-line" title="${esc(ev.tooltip)}">Est. value —</div>`
-    : `<div class="est-line${editedClass(ev)}">${confDot(ev.confidence)}<button type="button" class="est-val" data-value-edit="${esc(listingKey(row))}" title="${esc(ev.tooltip)}" onclick="event.stopPropagation()">Est. ${esc(money(Math.round(ev.value)))}</button>${editedMark}<span class="est-cap">Purchase ${esc(pctLabel(ev.purchaseCap))}</span><button type="button" class="est-cap-btn" data-cap-edit="${esc(listingKey(row))}" title="${esc(ev.tooltip)}" onclick="event.stopPropagation()">Mkt ${esc(pctLabel(ev.cap))}</button>${resetBtn}</div>`;
+  const up = isMhp ? rentUpsideInfo(row) : null;
+  const upTile = tile("Rent upside", up ? `<span class="rent-up ${up.color}" title="${esc(up.tooltip)}">${esc(upsideLabel(up.pct))}</span>` : bcDash(isMhp ? "Rent upside needs a stated current lot rent." : ""));
+
+  // Spec column 1: valuation + rent & NOI
+  let col1 = "";
+  if (ok) {
+    col1 += bcRow("Purchase cap", ev.purchaseCap == null ? bcDash() : `<span class="${ev.edited ? "est-edited" : ""}">${esc(pctLabel(ev.purchaseCap, 2))}</span>`, ev.tooltip);
+    col1 += bcRow("Market cap", ev.cap == null ? bcDash() : `<button type="button" class="est-cap-btn${ev.capOverride != null ? " est-edited" : ""}" data-cap-edit="${esc(key)}" title="${esc(ev.tooltip)}" onclick="event.stopPropagation()">${esc(pctLabel(ev.cap, 2))}</button>`, ev.tooltip);
+  } else {
+    col1 += bcRow("Purchase cap", bcDash(ev.tooltip));
+    col1 += bcRow("Market cap", bcDash(ev.tooltip));
+  }
+  if (isMhp) {
+    const cr = currentRentInfo(row);
+    const lm = localMarketRentInfo(row);
+    const nc = noiCompareInfo(row);
+    col1 += bcRow("Current rent", cr ? `<span title="${esc(cr.tooltip)}">${esc(money(Math.round(cr.rent)))}/mo</span>` : bcDash("Current lot rent is not stated in the listing."));
+    col1 += bcRow("Avg local mkt rent", lm ? `<span title="${esc(lm.tooltip)}">${esc(money(lm.rent))}/mo</span>` : bcDash());
+    col1 += bcRow("Marketed NOI", nc.mkt == null ? bcDash() : `<span title="${esc(nc.tooltip)}">${esc(money(Math.round(nc.mkt)))}</span>`);
+    col1 += bcRow("UW NOI", nc.uwv == null ? bcDash() : `<span title="${esc(nc.tooltip)}">${esc(money(Math.round(nc.uwv)))}</span>`);
+  } else {
+    if (dash(row.cap) !== "n/a") col1 += bcRow("Cap", esc(dash(row.cap)));
+    if (row.property_type || row.type) col1 += bcRow("Type", esc(row.property_type || row.type));
+  }
+
+  // Spec column 2: park facts
+  const padsTxt = dash(row.pads);
+  let col2 = bcRow("Pads", esc(padsTxt));
+  if (isMhp) col2 += bcRow("TOH / POH", `${esc(countFmt(row.toh))} / ${esc(countFmt(row.poh))}`);
+  col2 += bcRow("Occupancy", esc(dash(row.occupancy)));
+  col2 += bcRow("Utilities", esc(dash(row.utilities)));
+  col2 += bcRow("3-mi pop", row.pop3 == null ? "—" : Number(row.pop3).toLocaleString("en-US"));
+  if (row.acres) col2 += bcRow("Acres", esc(row.acres));
+  if (row.sf_terms) col2 += bcRow("Seller financing", esc(row.sf_terms));
+
+  // Badge pills
+  const chips = [];
+  if (padsTxt !== "n/a") chips.push(`${esc(padsTxt)} pads`);
+  if (isMhp && (typeof row.toh === "number" || typeof row.poh === "number")) chips.push(`TOH ${esc(countFmt(row.toh))} · POH ${esc(countFmt(row.poh))}`);
+  if (dash(row.utilities) !== "n/a") chips.push(esc(row.utilities));
+  if (row.pop3 != null) chips.push(`3-mi pop ${Number(row.pop3).toLocaleString("en-US")}`);
+  const chipHTML = chips.length ? `<div class="bc-chips">${chips.map(c => `<span class="bc-chip">${c}</span>`).join("")}</div>` : "";
+
+  const sf = String(row.sf_terms || "");
+  const sfYes = row.sf === "A" && row.group !== "seller_financing";
+  const dom = daysOnMarket(row);
   const deleted = isDeleted(row);
   const delBtn = deleted
-    ? `<button type="button" class="icon-btn restore card-delete" data-restore="${esc(listingKey(row))}" title="Restore listing" onclick="event.stopPropagation()">Restore</button>`
-    : `<button type="button" class="icon-btn card-delete" data-delete="${esc(listingKey(row))}" title="Delete listing" onclick="event.stopPropagation()" aria-label="Delete">×</button>`;
-  const checked = selectedKeys.has(listingKey(row)) ? " checked" : "";
-  return `<article class="card g-${row.group}${selectedId==row.id?" selected":""}${deleted?" deleted":""}" data-id="${row.id}">
-    <div class="card-media">
-      ${cardPhoto(row)}
-      ${scoreBadgeHTML(row, "on-photo")}
-      ${domBadgeHTML(row)}
+    ? `<button type="button" class="icon-btn restore bc-del" data-restore="${esc(key)}" title="Restore listing" onclick="event.stopPropagation()">Restore</button>`
+    : `<button type="button" class="icon-btn bc-del" data-delete="${esc(key)}" title="Delete listing" onclick="event.stopPropagation()" aria-label="Delete">×</button>`;
+  const checked = selectedKeys.has(key) ? " checked" : "";
+  const loc = `${esc(row.city)}, ${esc(row.state)}${row.address ? " · " + esc(row.address) : ""}`;
+
+  return `<article class="card bc g-${row.group}${selectedId==row.id?" selected":""}${deleted?" deleted":""}" data-id="${row.id}">
+    <div class="bc-head">
+      ${scoreBadgeHTML(row, "bc-score")}
+      <div class="bc-title">
+        <h3><a href="${esc(row.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(row.name)}</a></h3>
+        <div class="meta">${loc}</div>
+      </div>
+      <div class="bc-badges">${pills(row)}${sfYes ? `<span class="pill sf bc-sf">Seller financing</span>` : ""}</div>
+      ${dom == null ? "" : `<span class="bc-dom" title="${esc(domTooltip(row))}">${dom} days</span>`}
       ${delBtn}
-      <div class="card-media-pills">${pills(row)}</div>
     </div>
-    <div class="card-body">
-      <div class="price-row">${compare}</div>
-      <h3><a href="${esc(row.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(row.name)}</a></h3>
-      <div class="meta">${esc(row.city)}, ${esc(row.state)}${row.address ? " · " + esc(row.address) : ""}</div>
-      <div class="facts">${facts.map(f => `<span>${esc(f)}</span>`).join("")}</div>
-      ${estLine}
-      ${noiCompareCardHTML(row)}
-      ${localRentCardHTML(row)}
-      ${row.sf_terms ? `<div class="sf-line"><strong>Seller financing:</strong> ${esc(row.sf_terms)}</div>` : ""}
+    <div class="bc-main">
+      <div class="card-media bc-photo">${cardPhoto(row)}</div>
+      <div class="bc-data">
+        <div class="bc-tiles">${askTile}${estTile}${vsTile}${upTile}</div>
+        <div class="bc-specs"><div class="bc-col">${col1}</div><div class="bc-col">${col2}</div></div>
+        ${chipHTML}
+      </div>
+    </div>
+    <div class="bc-foot">
       ${row.group === "missing_info" && miss ? `<div class="missing-line"><strong>Missing:</strong> ${miss}</div>` : ""}
       ${brokerBits.length || contact.length ? `<div class="broker"><strong>Broker:</strong> ${brokerBits.join(" — ") || "n/a"}${contact.length ? " · " + contact.join(" · ") : " · contact n/a on the public listing"}</div>` : (row.group==="missing_info" ? `<div class="broker"><strong>Broker:</strong> n/a on the public listing</div>` : "")}
       ${row.note ? `<div class="note">${esc(row.note)}</div>` : ""}
       ${flagLines}
-      <div class="card-notes"><textarea class="my-notes" data-notes="${esc(listingKey(row))}" rows="2" placeholder="Your notes…" onclick="event.stopPropagation()">${esc(getNotes(row))}</textarea></div>
-      <div class="row-status"><label class="chk" onclick="event.stopPropagation()"><input type="checkbox" class="row-check" data-select="${esc(listingKey(row))}"${checked}> Select</label>${row.group==="missing_info" ? statusSelect(row.id,"chase") : statusSelect(row.id,"status")}</div>
+      <div class="bc-actions">
+        <textarea class="my-notes" data-notes="${esc(key)}" rows="1" placeholder="Your notes…" onclick="event.stopPropagation()">${esc(getNotes(row))}</textarea>
+        <label class="chk" onclick="event.stopPropagation()"><input type="checkbox" class="row-check" data-select="${esc(key)}"${checked}> Select</label>
+        ${row.group==="missing_info" ? statusSelect(row.id,"chase") : statusSelect(row.id,"status")}
+      </div>
     </div>
   </article>`;
 }
+
+function cardHTML(row) { return blendedCardHTML(row); }
 
 function tableHTML(rows) {
   const cols = currentCols();
