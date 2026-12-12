@@ -579,3 +579,10 @@ table.grid th[data-key="uw_vs_mkt"] { width: 88px; }
 table.grid th[data-key="local_mkt_rent"] { width: 120px; }
 .lmr { font-variant-numeric: tabular-nums; white-space: nowrap; }
 table.grid td .noi-var { font-size: 12.5px; }
+
+table.grid th[data-key="current_rent"] { width: 100px; }
+table.grid th[data-key="rent_upside"] { width: 96px; }
+.rent-up { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rent-up.up { color: var(--green); }
+.rent-up.mid { color: var(--muted); }
+.rent-up.down { color: var(--score-red); }

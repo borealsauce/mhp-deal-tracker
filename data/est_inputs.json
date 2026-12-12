@@ -5026,6 +5026,159 @@
     }
   ],
   "local_rent_radius_mi": 50,
+  "current_lot_rent": {
+    "2299707": {
+      "rent": 205,
+      "source": "Listing: Lot rents are going to $205 on Jan 1, 2026 (the $350 in the tracker note is the market lot rent)."
+    },
+    "2620338": {
+      "rent": 750,
+      "source": "Listing: Current average monthly site rent is approximately $750."
+    },
+    "2745565": {
+      "rent": 500,
+      "source": "Listing: $500 Current Lot Rent."
+    },
+    "2811304": {
+      "rent": 200,
+      "source": "Listing: tenant-owned homes currently pay approximately $200/mo in lot rent (market ~$350)."
+    },
+    "2646954": {
+      "rent": 620,
+      "source": "Listing: Lot rent $620."
+    },
+    "2448130": {
+      "rent": 437.5,
+      "label": "$425-$450",
+      "source": "Listing: Lot Rents are $425 to $450 (midpoint $437.50)."
+    },
+    "2827186": {
+      "rent": 250,
+      "source": "Listing: Current lot rents are $250/mo (market $350+)."
+    },
+    "2624265": {
+      "rent": 480,
+      "source": "Listing: Current average site rent is approximately $480/mo."
+    },
+    "2440154": {
+      "rent": 450,
+      "source": "Listing: all 13 tenant-owned homes paying $450/mo in lot rent."
+    },
+    "2745572": {
+      "rent": 450,
+      "source": "Listing: Lot rent is currently $450/mo."
+    },
+    "2645580": {
+      "rent": 383,
+      "source": "Listing: current lot rents average $383/mo."
+    },
+    "2783182": {
+      "rent": 675,
+      "source": "Listing: Lot rent is $675 per home."
+    },
+    "2747792": {
+      "rent": 729,
+      "source": "Listing: average lot rent of $729/M."
+    },
+    "2778547": {
+      "rent": 430,
+      "source": "Listing: Current average lot rent of $430/mo."
+    },
+    "2657252": {
+      "rent": 400,
+      "source": "Listing: Lot Rent: $400/month."
+    },
+    "2655774": {
+      "rent": 874,
+      "source": "Listing: Existing site rents average approximately $874/mo."
+    },
+    "2339910": {
+      "rent": 350,
+      "source": "Listing: pad rent for tenant-owned homes averages $350/mo."
+    },
+    "2740809": {
+      "rent": 400,
+      "source": "Listing: Current lot rents are $400/mo."
+    },
+    "2759893": {
+      "rent": 270,
+      "source": "Listing: average lot rent of approximately $270/mo."
+    },
+    "1937028": {
+      "rent": 425,
+      "source": "Listing: 15 tenant-owned homes, each paying $425/mo in lot rent."
+    },
+    "2709097": {
+      "rent": 375,
+      "source": "Listing: Tenant owned lots in place at $375."
+    },
+    "2644524": {
+      "rent": 500,
+      "source": "Listing: tenant-owned home lots with average lot rents of approximately $500/mo."
+    },
+    "2232027": {
+      "rent": 300,
+      "source": "Listing: The average pad rent is $300/mo."
+    },
+    "2754368": {
+      "rent": 353,
+      "source": "Listing: 38 occupied tenant-owned homes paying $353/M."
+    },
+    "2654055": {
+      "rent": 711,
+      "source": "Listing: 23 tenant-owned homes averaging $711/mo in lot rent."
+    },
+    "1913521": {
+      "rent": 440,
+      "source": "Listing: The current pad rental rate is approximately $440/mo."
+    },
+    "2641870": {
+      "rent": 250,
+      "source": "Listing: 31 occupied lot renters paying $250/M (market ~$425)."
+    },
+    "2697128": {
+      "rent": 346,
+      "source": "Listing: 26 occupied tenant-owned lots generating an average lot rent of $346/mo."
+    },
+    "2768600": {
+      "rent": 431,
+      "source": "Listing: Site rents average $431/mo."
+    },
+    "2827067": {
+      "rent": 675,
+      "source": "Listing: occupied park-owned homes at an average lot rent of $675/mo."
+    },
+    "2719492": {
+      "rent": 418,
+      "label": "$392-$425",
+      "source": "Listing: 6 lot-rent sites averaging ~$392/mo and 23 rent-to-own homes at $425/mo lot rent; weighted average ~$418."
+    },
+    "2714921": {
+      "rent": 269,
+      "source": "Listing: The average lot rent is $269/mo across all occupied units."
+    },
+    "1534030": {
+      "rent": 375,
+      "source": "Listing: 17 TOH pads paying $375/mo."
+    },
+    "2707562": {
+      "rent": 450,
+      "source": "Listing: 3 tenant-owned homes paying $450/M."
+    },
+    "2781264": {
+      "rent": 174,
+      "source": "Listing: Lot rents average $174/mo."
+    },
+    "2657251": {
+      "rent": 347.5,
+      "label": "$310-$385",
+      "source": "Listing: Manufactured Home Lot Rents: $310-$385/month (midpoint $347.50)."
+    },
+    "2662970": {
+      "rent": 385,
+      "source": "Listing: 17 occupied lot renters paying $385/M."
+    }
+  },
   "cap_comps": [
     {
       "id": 2786978,

@@ -86,7 +86,9 @@ const COLS = {
   purchase_cap: { label: "Purchase Cap", type: "pct" },
   market_cap: { label: "Market Cap", type: "pct" },
   vs_ask: { label: "Value vs Ask", type: "num" },
+  current_rent: { label: "Current Rent", type: "num" },
   local_mkt_rent: { label: "Avg Local Mkt Rent", type: "num" },
+  rent_upside: { label: "Rent Upside %", type: "pct" },
   mynotes: { label: "My Notes", type: "notes" },
   noi: { label: "NOI", type: "num" },
   mkt_noi: { label: "Marketed NOI", type: "num" },
@@ -102,15 +104,15 @@ const COLS = {
 
 /* Fields shown in the sort dropdown (card and table). */
 const SORT_FIELDS = [
-  "price","est_value","purchase_cap","market_cap","vs_ask","local_mkt_rent","score","dom",
+  "price","est_value","purchase_cap","market_cap","vs_ask","current_rent","local_mkt_rent","rent_upside","score","dom",
   "pads","toh","poh","occupancy","cap","mkt_noi","uw_noi","uw_vs_mkt","noi","ppl","acres","pop3",
   "city","state","name","is_new","added","mynotes","note",
   "utilities","sf_terms","status","type","missing","broker","chase",
 ];
 
-const MAIN_COLS = ["sel","status","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","local_mkt_rent","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","is_new","note","mynotes","act"];
-const MISS_COLS = ["sel","chase","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","local_mkt_rent","mkt_noi","uw_noi","uw_vs_mkt","missing","broker","phone","email","pads","toh","poh","score","dom","occupancy","utilities","pop3","is_new","note","mynotes","act"];
-const SAVED_COLS = ["sel","status","name","type","city","state","price","est_value","purchase_cap","market_cap","vs_ask","local_mkt_rent","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","note","mynotes","act"];
+const MAIN_COLS = ["sel","status","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","current_rent","local_mkt_rent","rent_upside","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","is_new","note","mynotes","act"];
+const MISS_COLS = ["sel","chase","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","current_rent","local_mkt_rent","rent_upside","mkt_noi","uw_noi","uw_vs_mkt","missing","broker","phone","email","pads","toh","poh","score","dom","occupancy","utilities","pop3","is_new","note","mynotes","act"];
+const SAVED_COLS = ["sel","status","name","type","city","state","price","est_value","purchase_cap","market_cap","vs_ask","current_rent","local_mkt_rent","rent_upside","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","note","mynotes","act"];
 const SKIP_SORT = { sel: true, act: true };
 
 let DATA = { listings: [], saved: [], as_of_label: "" };
@@ -822,10 +824,48 @@ function localMarketRentInfo(row) {
   _lmrCache[key] = info;
   return info;
 }
+/* ---- Current Rent + Rent Upside % -----------------------------------------
+   Current Rent = the deal's in-place monthly lot/site/pad rent, curated from the
+   Crexi listing text in build_est_inputs.py (CURRENT_LOT_RENTS) and stored in
+   est_inputs.json -> current_lot_rent, so it survives refreshes. Market, pro-forma
+   and assumed rents are never used. Blank when the listing does not state it.
+   Rent Upside % = (Avg Local Mkt Rent - Current Rent) / Current Rent * 100. */
+function currentRentInfo(row) {
+  if (!row || !isMhpRow(row)) return null;
+  const m = EST.current_lot_rent || {};
+  const c = m[listingKey(row)] || m[String(row.id)];
+  if (!c || !(Number(c.rent) > 0)) return null;
+  const rent = Number(c.rent);
+  const shown = c.label ? c.label + "/mo (midpoint " + money(Math.round(rent)) + ")" : money(Math.round(rent)) + "/mo";
+  const lines = ["Current lot rent: " + shown];
+  if (c.source) lines.push(c.source);
+  return { rent, label: c.label || null, tooltip: lines.join("\n") };
+}
+function rentUpsideInfo(row) {
+  const cr = currentRentInfo(row);
+  const lm = localMarketRentInfo(row);
+  if (!cr || !lm || !(cr.rent > 0)) return null;
+  const pct = ((lm.rent - cr.rent) / cr.rent) * 100;
+  const color = pct >= 5 ? "up" : (pct <= -5 ? "down" : "mid");
+  const tooltip = "Rent upside: " + upsideLabel(pct) + "\nCurrent rent " + money(Math.round(cr.rent)) + "/mo -> avg local market rent " + money(lm.rent) + "/mo";
+  return { pct, color, tooltip };
+}
+function upsideLabel(p) {
+  const sign = p > 0 ? "+" : (p < 0 ? "\u2212" : "");
+  const a = Math.abs(p);
+  return sign + (a >= 10 ? a.toFixed(0) : a.toFixed(1)) + "%";
+}
+
 function localRentCardHTML(row) {
   const lm = localMarketRentInfo(row);
   if (!lm) return "";
-  return `<div class="noi-line lmr-line" title="${esc(lm.tooltip)}"><span class="noi-k">Avg local mkt rent</span> <b>${esc(money(lm.rent))}/mo</b></div>`;
+  const cr = currentRentInfo(row);
+  const up = rentUpsideInfo(row);
+  const cur = cr
+    ? `<span class="noi-k" title="${esc(cr.tooltip)}">Current rent</span> <b title="${esc(cr.tooltip)}">${esc(money(Math.round(cr.rent)))}/mo</b><span class="noi-sep">·</span>`
+    : `<span class="noi-k">Current rent</span> <b>—</b><span class="noi-sep">·</span>`;
+  const ups = up ? `<span class="noi-sep">·</span><span class="noi-k">Upside</span> <b class="rent-up ${up.color}" title="${esc(up.tooltip)}">${esc(upsideLabel(up.pct))}</b>` : "";
+  return `<div class="noi-line lmr-line">${cur}<span class="noi-k" title="${esc(lm.tooltip)}">Avg local mkt rent</span> <b title="${esc(lm.tooltip)}">${esc(money(lm.rent))}/mo</b>${ups}</div>`;
 }
 
 function noiCompareCardHTML(row) {
@@ -1424,6 +1464,8 @@ function sortValue(row, key) {
   }
   if (key === "mynotes") return (getNotes(row) || "").toLowerCase();
   if (key === "local_mkt_rent") { const lm = localMarketRentInfo(row); return lm ? lm.rent : null; }
+  if (key === "current_rent") { const cr = currentRentInfo(row); return cr ? cr.rent : null; }
+  if (key === "rent_upside") { const up = rentUpsideInfo(row); return up ? up.pct : null; }
   if (key === "mkt_noi") return noiCompareInfo(row).mkt;
   if (key === "uw_noi") return noiCompareInfo(row).uwv;
   if (key === "uw_vs_mkt") return noiCompareInfo(row).variance;
@@ -1491,7 +1533,7 @@ function onHeaderClick(key) {
 }
 
 function defaultDir(key) {
-  return (key === "price" || key === "cap" || key === "occupancy" || key === "pop3" || key === "is_new" || key === "score" || key === "toh" || key === "poh" || key === "est_value" || key === "vs_ask" || key === "local_mkt_rent" || key === "purchase_cap" || key === "market_cap" || key === "noi" || key === "mkt_noi" || key === "uw_noi" || key === "uw_vs_mkt" || key === "ppl" || key === "acres" || key === "added" || key === "dom") ? "desc" : "asc";
+  return (key === "price" || key === "cap" || key === "occupancy" || key === "pop3" || key === "is_new" || key === "score" || key === "toh" || key === "poh" || key === "est_value" || key === "vs_ask" || key === "local_mkt_rent" || key === "current_rent" || key === "rent_upside" || key === "purchase_cap" || key === "market_cap" || key === "noi" || key === "mkt_noi" || key === "uw_noi" || key === "uw_vs_mkt" || key === "ppl" || key === "acres" || key === "added" || key === "dom") ? "desc" : "asc";
 }
 function clearSorts() { sorts = []; saveJSON(LS.sorts, sorts); render(); }
 function setSortMode(mode) {
@@ -1681,6 +1723,18 @@ function cellHTML(row, k) {
     if (ev.insufficient || ev.vsAsk == null) return `<span title="${esc(ev.tooltip)}">—</span>`;
     const cls = ev.edited ? "vs-ask edited" : ("vs-ask " + (ev.color || ""));
     return `<span class="${cls}" title="${esc(ev.tooltip)}">${esc(vsAskLabel(ev))}</span>`;
+  }
+  if (k === "current_rent") {
+    if (!isMhpRow(row)) return "—";
+    const cr = currentRentInfo(row);
+    if (!cr) return `<span title="Current lot rent is not stated in the listing.">—</span>`;
+    return `<span class="lmr" title="${esc(cr.tooltip)}">${esc(money(Math.round(cr.rent)))}/mo</span>`;
+  }
+  if (k === "rent_upside") {
+    if (!isMhpRow(row)) return "—";
+    const up = rentUpsideInfo(row);
+    if (!up) return `<span title="Rent upside needs a stated current lot rent.">—</span>`;
+    return `<span class="rent-up ${up.color}" title="${esc(up.tooltip)}">${esc(upsideLabel(up.pct))}</span>`;
   }
   if (k === "local_mkt_rent") {
     const lm = localMarketRentInfo(row);
@@ -1964,6 +2018,8 @@ function exportCell(row, k) {
     return ev.vsAsk == null ? "" : Math.round(ev.vsAsk * 10) / 10;
   }
   if (k === "local_mkt_rent") { const lm = localMarketRentInfo(row); return lm ? lm.rent : ""; }
+  if (k === "current_rent") { const cr = currentRentInfo(row); return cr ? Math.round(cr.rent) : ""; }
+  if (k === "rent_upside") { const up = rentUpsideInfo(row); return up ? Math.round(up.pct * 10) / 10 : ""; }
   if (k === "mkt_noi") { const v = noiCompareInfo(row).mkt; return v == null ? "" : Math.round(v); }
   if (k === "uw_noi") { const v = noiCompareInfo(row).uwv; return v == null ? "" : Math.round(v); }
   if (k === "uw_vs_mkt") { const v = noiCompareInfo(row).variance; return v == null ? "" : Math.round(v * 10) / 10; }
