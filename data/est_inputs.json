@@ -4551,7 +4551,22 @@
       "gross_annual": 97157,
       "gross_source": "Jan 2027: 26 TOH x $225 + 4 RTO x $700 per month, less 6.4% vacancy/credit loss",
       "expense_ratio": 0.4621,
-      "expense_source": "taxes at $800k, insurance, R&M, reserves, 10% management"
+      "expense_source": "taxes at $800k, insurance, R&M, reserves, 10% management",
+      "toh": 26,
+      "poh": 4,
+      "ltl": {
+        "toh": 26,
+        "poh": 4,
+        "market": 350,
+        "inplace": 225,
+        "gpr": 109200,
+        "loss": 39000,
+        "toh_inplace": 70200,
+        "poh_income": 33600,
+        "gross": 103800,
+        "vac": 6643,
+        "egi": 97157
+      }
     }
   },
   "rent_comps": [

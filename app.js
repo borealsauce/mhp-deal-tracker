@@ -698,6 +698,11 @@ function noiCompareInfo(row) {
   lines.push("Marketed in-place NOI: " + (stated ? money(Math.round(mkt)) + " (" + stated.detail + ")" : "not published by the listing"));
   if (uw) {
     lines.push("Underwritten NOI (ours): " + money(Math.round(uwv)));
+    const _lt = listingFacts(row).ltl;
+    if (_lt) {
+      lines.push("Loss to lease (" + _lt.toh + " TOH lots): gross potential rent at market $" + _lt.market + " = " + money(_lt.gpr) + "/yr − loss to lease " + money(_lt.loss) + " = in-place $" + _lt.inplace + "/mo = " + money(_lt.toh_inplace) + "/yr.");
+      lines.push("Plus " + _lt.poh + " POH on rent-to-own at $700/mo total = " + money(_lt.poh_income) + "/yr. Gross income " + money(_lt.gross) + " − vacancy/credit/RTO loss " + money(_lt.vac) + " = " + money(_lt.egi) + ".");
+    }
     if (uw.method === "gross") {
       lines.push("Method: stated gross income " + money(uw.gross) + " (" + uw.grossSource + ") × (1 − expense ratio).");
       if (uw.pads != null) lines.push("Pads: " + uw.pads + ".");
