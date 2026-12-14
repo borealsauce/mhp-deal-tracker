@@ -481,6 +481,8 @@ function tohShareApprox(row) {
   return null;
 }
 function expenseRatio(row) {
+  const _f = listingFacts(row);
+  if (_f && _f.expense_ratio > 0 && _f.expense_ratio < 1) return { ratio: Number(_f.expense_ratio), detail: (Math.round(_f.expense_ratio * 1000) / 10) + "% expense (" + (_f.expense_source || "underwritten line items") + ")" };
   const well = isWellSeptic(row);
   const poh = pohShare(row);
   const toh = tohShareApprox(row);
