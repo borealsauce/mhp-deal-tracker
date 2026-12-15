@@ -1695,6 +1695,7 @@ function blendedCardHTML(row) {
         ${chipHTML}
       </div>
     </div>
+    ${uwPanelHTML(row)}
     <div class="bc-foot">
       ${row.group === "missing_info" && miss ? `<div class="missing-line"><strong>Missing:</strong> ${miss}</div>` : ""}
       ${brokerBits.length || contact.length ? `<div class="broker"><strong>Broker:</strong> ${brokerBits.join(" — ") || "n/a"}${contact.length ? " · " + contact.join(" · ") : " · contact n/a on the public listing"}</div>` : (row.group==="missing_info" ? `<div class="broker"><strong>Broker:</strong> n/a on the public listing</div>` : "")}
@@ -2101,6 +2102,8 @@ function renderList(rows) {
   }
   pane.innerHTML = view === "table" ? tableHTML(rows) : `<div class="cards">${rows.map(cardHTML).join("")}</div>`;
   bindListEvents(pane);
+  if (view === "table") uwRenderSelected();
+  uwBindAll(pane);
 }
 
 function pinIcon(color, selected) {
@@ -2153,6 +2156,7 @@ function selectListing(id, fromList) {
       mk.setIcon(pinIcon((GROUPS[(r||{}).group]||{}).color || "#666", +k === id));
     });
   }
+  if (typeof uwRenderSelected === "function") uwRenderSelected();
   const el = document.querySelector(`[data-id="${id}"]`);
   if (fromList === false && el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -2661,3 +2665,382 @@ main().catch(err => {
   if (pane) pane.innerHTML = `<div class="empty">Could not load listings.json. ${esc(err.message)}</div>`;
   console.error(err);
 });
+
+/* ---------- Underwriting: rent increases + year-by-year projection (per deal, saved in this browser) ---------- */
+const UW_YEARS = 10;
+const UW_COLS = [
+  { k: "year", label: "Year" },
+  { k: "rent", label: "Lot Rent / mo" },
+  { k: "gpr", label: "GPR at Market" },
+  { k: "ltl", label: "Loss to Lease" },
+  { k: "inp", label: "In-Place Lot Rent" },
+  { k: "gross", label: "Gross Income" },
+  { k: "noi", label: "NOI" },
+  { k: "value", label: "Value" },
+  { k: "ds", label: "Debt Service" },
+  { k: "cf", label: "Cash Flow" },
+  { k: "coc", label: "Cash-on-Cash" },
+  { k: "yld", label: "Yield on Investment" },
+  { k: "ccum", label: "Cumulative CF % of Cash Invested" },
+  { k: "prin", label: "Principal Paydown" },
+  { k: "troi", label: "Total ROI (CF + Principal)" },
+  { k: "ctroi", label: "Cumulative Total ROI" },
+];
+const UW_KEY = "mhpDealTracker.uw.v1";
+const UW_ORDER_KEY = "mhpDealTracker.uwColOrder.v1";
+const UW_WIDTH_KEY = "mhpDealTracker.uwColWidths.v1";
+const uwOpen = new Set();
+
+function uwNum(v) { if (v == null) return null; const s = String(v).replace(/[$,%\s]/g, ""); if (s === "" || s === "-") return null; const x = Number(s); return isFinite(x) ? x : null; }
+function uwAll() { return loadJSON(UW_KEY, {}) || {}; }
+function uwSaved(key) { return uwAll()[key] || {}; }
+function uwSaveField(key, f, v) { const all = uwAll(); const o = all[key] || {}; if (v === "" || v == null) delete o[f]; else o[f] = v; if (Object.keys(o).length) all[key] = o; else delete all[key]; saveJSON(UW_KEY, all); }
+
+function uwDefaults(row) {
+  const facts = listingFacts(row);
+  const lt = facts.ltl || null;
+  const uw = underwrittenNoi(row);
+  const cr = currentRentInfo(row);
+  const lr = lotRentInfo(row);
+  const lm = localMarketRentInfo(row);
+  let rent = null;
+  if (lt && lt.inplace > 0) rent = Number(lt.inplace);
+  else if (cr && cr.rent > 0) rent = cr.rent;
+  else if (lr && lr.rent > 0) rent = lr.rent;
+  let market = null;
+  if (lt && lt.market > 0) market = Number(lt.market);
+  else if (lm && lm.rent > 0) market = lm.rent;
+  const occ = occupiedPadsInfo(row);
+  const pads = numericPadsField(row);
+  const tohRow = typeof row.toh === "number" ? row.toh : (typeof facts.toh === "number" ? facts.toh : null);
+  const poh = typeof facts.poh === "number" ? facts.poh : (typeof row.poh === "number" ? row.poh : 0);
+  let toh = null;
+  if (lt && lt.toh > 0) toh = lt.toh;
+  else if (tohRow != null && poh > 0 && occ && occ.n > 0) toh = Math.max(0, occ.n - poh);
+  else if (tohRow != null) toh = tohRow;
+  else if (occ && occ.n > 0) toh = occ.n;
+  else if (pads && pads.n > 0) toh = pads.n;
+  let gross = uw && uw.gross != null ? uw.gross : null;
+  // If the underwritten gross is net of vacancy/credit loss (e.g. Adel EGI), rent increases carry the same loss factor.
+  let incUnits = (toh || 0) + (lt ? poh || 0 : 0);
+  if (!lt && occ && occ.n > 0) incUnits = occ.n;
+  let vf = 1;
+  if (gross > 0 && rent > 0 && incUnits > 0) { const full = incUnits * rent * 12; if (full > 0 && gross < full) vf = gross / full; }
+  if (lt && lt.gross > 0 && gross > 0 && gross < lt.gross) vf = gross / lt.gross;
+  if (gross == null && occ && rent) gross = occ.n * rent * 12;
+  const ev = estValueInfo(row);
+  const ask = (row.price == null || row.price === "") ? null : Number(row.price);
+  return { lt, uw, rent, market, toh, poh: poh || 0, gross, vf, incUnits, noi1: uw ? uw.noi : null, cap: ev && !ev.insufficient ? ev.cap : null, ask };
+}
+
+function uwSettings(key, d) {
+  const s = uwSaved(key);
+  const adel = !!d.lt;
+  const pick = (f, dflt) => s[f] != null ? uwNum(s[f]) : dflt;
+  const p1 = pick("p1", adel ? 25 : 0);
+  const p1m = s.p1m === "pct" ? "pct" : "usd";
+  const yrs = s.yrs != null ? uwNum(s.yrs) : null;
+  const gm = s.gm === "usd" ? "usd" : "pct";
+  const g = s.g != null ? uwNum(s.g) : null;
+  const mr = s.mr != null ? uwNum(s.mr) : null;
+  const price = pick("price", adel ? 800000 : d.ask);
+  const dp = pick("dp", adel ? 30 : 100);
+  const rate = pick("rate", adel ? 6 : 0) || 0;
+  const term = pick("term", adel ? 5 : 0) || 0;
+  const ltype = s.ltype === "am" ? "am" : "io";
+  const am = pick("am", 25) || 0;
+  const ron = s.ron != null ? s.ron === "1" : adel;
+  const rrate = pick("rrate", adel ? 7.25 : 0) || 0;
+  const ram = pick("ram", 25) || 0;
+  return { p1: p1 == null ? 0 : p1, p1m, yrs, gm, g, mr, price, dp: dp == null ? 100 : dp, rate, term, ltype, am, ron, rrate, ram, raw: s };
+}
+
+function uwRentPath(d, c) {
+  const rents = [];
+  let r = d.rent;
+  for (let y = 1; y <= UW_YEARS; y++) {
+    if (y > 1 && r != null) {
+      const prev = r;
+      const inP1 = c.yrs == null ? true : y <= c.yrs;
+      let nx = prev;
+      if (inP1) nx = c.p1m === "pct" ? prev * (1 + c.p1 / 100) : prev + c.p1;
+      else if (c.g != null) nx = c.gm === "usd" ? prev + c.g : prev * (1 + c.g / 100);
+      if (c.mr != null && c.mr > 0 && prev <= c.mr && nx > c.mr) nx = c.mr;
+      r = Math.max(0, nx);
+    }
+    rents.push(r);
+  }
+  return rents;
+}
+
+// Annual-pay convention, same as the CFA Template and Property CFA: payment = loan × rate / (1 − (1 + rate)^−years).
+function uwPmt(loan, rate, years) { if (!(loan > 0) || !(years > 0)) return 0; const i = rate / 100; return i ? loan * i / (1 - Math.pow(1 + i, -years)) : loan / years; }
+
+function uwProject(row) {
+  const key = listingKey(row);
+  const d = uwDefaults(row);
+  const c = uwSettings(key, d);
+  if (d.noi1 == null || !(d.gross > 0)) return { key, d, c, rows: null };
+  const rents = uwRentPath(d, c);
+  const units = d.incUnits || 0;
+  const price = c.price, loan = price != null ? price * (1 - c.dp / 100) : 0, equity = price != null ? price - loan : null;
+  const rows = [];
+  let bal = loan, inRefi = false, rbal = 0, rPmt = 0, cumCF = 0, cumPr = 0;
+  // Refinance starts automatically the year after the original loan term ends.
+  const refiYear = c.ron && c.term > 0 && c.rrate > 0 && loan > 0 ? Math.round(c.term) + 1 : 0;
+  for (let y = 1; y <= UW_YEARS; y++) {
+    const rent = rents[y - 1];
+    const delta = (rent != null && d.rent != null) ? rent - d.rent : 0;
+    const gross = d.gross + delta * units * 12 * (d.vf || 1);
+    const noi = gross * (d.noi1 / d.gross);
+    const gpr = d.market != null && d.toh ? d.market * d.toh * 12 : null;
+    const inp = rent != null && d.toh ? rent * d.toh * 12 : null;
+    const ltl = gpr != null && inp != null ? gpr - inp : null;
+    if (refiYear && y === refiYear) { inRefi = true; rbal = bal; rPmt = c.ram > 0 ? uwPmt(rbal, c.rrate, c.ram) : rbal * c.rrate / 100; }
+    let ds = 0, prin = 0;
+    if (inRefi) {
+      ds = rPmt;
+      if (c.ram > 0) { { const it = rbal * c.rrate / 100; const q = Math.min(rbal, Math.max(0, ds - it)); rbal -= q; prin += q; } }
+      bal = rbal;
+    } else if (loan > 0) {
+      if (c.ltype === "am" && c.am > 0) {
+        ds = uwPmt(loan, c.rate, c.am);
+        { const it = bal * c.rate / 100; const q = Math.min(bal, Math.max(0, ds - it)); bal -= q; prin += q; }
+      } else { ds = loan * c.rate / 100; bal = loan; }
+    }
+    const cf = noi - ds;
+    cumCF += cf; cumPr += prin;
+    rows.push({ year: y, rent, gpr, ltl, inp, gross, noi, value: noi != null && d.cap ? noi / (d.cap / 100) : null, ds: -ds, cf, coc: equity ? cf / equity : null, yld: price ? noi / price : null, prin: -prin, ccum: equity ? cumCF / equity : null, troi: equity ? (cf + prin) / equity : null, ctroi: equity ? (cumCF + cumPr) / equity : null, refi: refiYear === y });
+  }
+  return { key, d, c, rows, price, loan, equity, refiYear };
+}
+
+function uwFmt(k, v) {
+  if (v == null || !isFinite(v)) return "—";
+  if (k === "year") return String(v);
+  if (k === "rent") return "$" + (Math.round(v * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  if (["coc", "yld", "ccum", "troi", "ctroi"].includes(k)) return (v * 100).toFixed(2) + "%";
+  const n = Math.round(v);
+  return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US");
+}
+
+function uwColOrder() {
+  const saved = loadJSON(UW_ORDER_KEY, null);
+  const keys = UW_COLS.map(c => c.k);
+  if (!Array.isArray(saved)) return keys;
+  const out = saved.filter(k => keys.includes(k));
+  keys.forEach(k => { if (!out.includes(k)) out.push(k); });
+  return out;
+}
+const uwSort = {};
+
+function uwTableHTML(p) {
+  if (!p.rows) return '<div class="uw-empty">—</div>';
+  const widths = loadJSON(UW_WIDTH_KEY, {}) || {};
+  const order = uwColOrder();
+  const srt = uwSort[p.key];
+  const rows = p.rows.slice();
+  if (srt) rows.sort((a, b) => { const x = a[srt.k], y = b[srt.k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return srt.dir === "asc" ? x - y : y - x; });
+  const head = order.map(k => { const c = UW_COLS.find(x => x.k === k); const w = widths[k]; const ind = srt && srt.k === k ? (srt.dir === "asc" ? " ▲" : " ▼") : ""; return '<th data-uwcol="' + k + '"' + (w ? ' style="width:' + w + 'px"' : "") + '><span class="th-label">' + esc(c.label) + ind + '</span><span class="uw-resizer"></span></th>'; }).join("");
+  const body = rows.map(r => '<tr' + (r.refi ? ' class="uw-refi"' : "") + '>' + order.map(k => '<td data-v="' + (r[k] == null ? "" : r[k]) + '">' + esc(uwFmt(k, r[k])) + '</td>').join("") + '</tr>').join("");
+  return '<div class="uw-scroll"><table class="uw-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+}
+
+function uwInput(key, f, label, value, attrs) {
+  return '<label class="uw-f"><span>' + esc(label) + '</span><input type="text" inputmode="decimal" data-uw-key="' + esc(key) + '" data-uw-f="' + f + '" value="' + (value == null ? "" : esc(value)) + '"' + (attrs || "") + '></label>';
+}
+function uwSelect(key, f, value, opts) {
+  return '<select data-uw-key="' + esc(key) + '" data-uw-f="' + f + '">' + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === value ? " selected" : "") + '>' + esc(o[1]) + '</option>').join("") + '</select>';
+}
+function uwShown(s, f, dflt) { return s[f] != null ? s[f] : dflt; }
+
+function uwChartHTML(p) {
+  if (!p.rows) return "";
+  const W = 720, H = 240, pl = 58, pr = 12, pt = 14, pb = 60, n = p.rows.length;
+  const coc = p.rows.map(r => r.coc == null ? null : r.coc * 100);
+  const yld = p.rows.map(r => r.yld == null ? null : r.yld * 100);
+  const ccum = p.rows.map(r => r.ccum == null ? null : r.ccum * 100);
+  const troi = p.rows.map(r => r.troi == null ? null : r.troi * 100);
+  const ctroi = p.rows.map(r => r.ctroi == null ? null : r.ctroi * 100);
+  const all = coc.concat(yld, ccum, troi, ctroi).filter(v => v != null);
+  let mx = Math.max(0, ...all), mn = Math.min(0, ...all);
+  if (mx === mn) mx = mn + 1;
+  const pad = (mx - mn) * 0.12; mx += pad; if (mn < 0) mn -= pad;
+  const y = v => pt + (mx - v) / (mx - mn) * (H - pt - pb);
+  const gw = (W - pl - pr) / n, cx = i => pl + i * gw + gw / 2;
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = mn + (mx - mn) * i / 4; g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e2e8f0"/><text x="' + (pl - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="#475569">' + v.toFixed(1) + '%</text>'; }
+  g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#94a3b8"/>';
+  const line = (arr, color, dash) => '<polyline fill="none" stroke="' + color + '" stroke-width="2.5"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' points="' + arr.map((v, i) => v == null ? '' : cx(i) + ',' + y(v)).filter(Boolean).join(' ') + '"/>' + arr.map((v, i) => v == null ? '' : '<circle cx="' + cx(i) + '" cy="' + y(v) + '" r="3.5" fill="' + color + '"/>').join('');
+  g += line(ccum, '#0f7b4a', '6 4') + line(ctroi, '#c05621', '2 3') + line(troi, '#7c3aed') + line(yld, '#c9a227') + line(coc, '#13315c');
+  const pct = v => v == null ? '—' : v.toFixed(2) + '%';
+  p.rows.forEach((r, i) => {
+    if (p.refiYear === r.year) g += '<line x1="' + cx(i) + '" x2="' + cx(i) + '" y1="' + pt + '" y2="' + (H - pb) + '" stroke="#c05621" stroke-dasharray="4 3"/>';
+    g += '<text x="' + cx(i) + '" y="' + (H - pb + 16) + '" text-anchor="middle" font-size="11" fill="#475569">' + r.year + '</text>';
+    g += '<rect class="uw-hz" x="' + (pl + i * gw) + '" y="0" width="' + gw + '" height="' + (H - pb) + '" fill="transparent"><title>Year ' + r.year + (p.refiYear === r.year ? ' (refi)' : '') + ': Cash-on-Cash ' + pct(coc[i]) + ' · Yield on Investment ' + pct(yld[i]) + ' · Cumulative CF % ' + pct(ccum[i]) + ' · Total ROI ' + pct(troi[i]) + ' · Cumulative Total ROI ' + pct(ctroi[i]) + ' · Cash Flow ' + uwFmt('cf', r.cf) + ' · NOI ' + uwFmt('noi', r.noi) + '</title></rect>';
+  });
+  g += '<text transform="translate(14,' + ((pt + H - pb) / 2) + ') rotate(-90)" text-anchor="middle" font-size="11" fill="#475569">%</text>';
+  g += '<rect x="' + (pl + 10) + '" y="' + (H - 14) + '" width="18" height="4" fill="#13315c"/><text x="' + (pl + 32) + '" y="' + (H - 8) + '" font-size="11" fill="#334155">Cash-on-Cash</text>';
+  g += '<rect x="' + (pl + 120) + '" y="' + (H - 14) + '" width="18" height="4" fill="#c9a227"/><text x="' + (pl + 142) + '" y="' + (H - 8) + '" font-size="11" fill="#334155">Yield on Investment (NOI ÷ price)</text>';
+  g += '<rect x="' + (pl + 300) + '" y="' + (H - 14) + '" width="18" height="4" fill="#0f7b4a"/><text x="' + (pl + 322) + '" y="' + (H - 8) + '" font-size="11" fill="#334155">Cumulative CF % of Cash Invested</text>';
+  g += '<rect x="' + (pl + 10) + '" y="' + (H - 28) + '" width="18" height="4" fill="#7c3aed"/><text x="' + (pl + 32) + '" y="' + (H - 22) + '" font-size="11" fill="#334155">Total ROI (CF + Principal)</text>';
+  g += '<rect x="' + (pl + 190) + '" y="' + (H - 28) + '" width="18" height="4" fill="#c05621"/><text x="' + (pl + 212) + '" y="' + (H - 22) + '" font-size="11" fill="#334155">Cumulative Total ROI</text>';
+  return '<div class="uw-chart"><div class="uw-chart-h">Performance · Cash-on-Cash, Yield on Investment &amp; Total ROI</div><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cash-on-cash return and yield on investment by year">' + g + '</svg></div>';
+}
+
+function uwPanelHTML(row) {
+  if (!isMhpRow(row)) return "";
+  const p = uwProject(row);
+  const key = p.key, c = p.c, s = c.raw;
+  const open = uwOpen.has(key);
+  const modeOpts = [["usd", "$ /lot/yr"], ["pct", "%"]];
+  const inputs = '<div class="uw-inputs">'
+    + '<label class="uw-f"><span>Annual Rent Increase / Unit</span><span class="uw-combo"><input type="text" inputmode="decimal" data-uw-key="' + esc(key) + '" data-uw-f="p1" value="' + esc(uwShown(s, "p1", c.p1)) + '">' + uwSelect(key, "p1m", c.p1m, modeOpts) + '</span></label>'
+    + uwInput(key, "yrs", "Years $ Increase Applies", uwShown(s, "yrs", c.yrs != null ? c.yrs : ""), ' placeholder="all years"')
+    + '<label class="uw-f"><span>Annual Growth</span><span class="uw-combo"><input type="text" inputmode="decimal" data-uw-key="' + esc(key) + '" data-uw-f="g" value="' + esc(uwShown(s, "g", "")) + '" placeholder="blank">' + uwSelect(key, "gm", c.gm, modeOpts) + '</span></label>'
+    + uwInput(key, "mr", "Market Rent Cap ($/mo)", uwShown(s, "mr", ""), ' placeholder="none"')
+    + uwInput(key, "price", "Purchase Price ($)", uwShown(s, "price", c.price != null ? Math.round(c.price) : ""))
+    + uwInput(key, "dp", "Down Payment (%)", uwShown(s, "dp", c.dp))
+    + uwInput(key, "rate", "Interest (%)", uwShown(s, "rate", c.rate))
+    + '<label class="uw-f"><span>Debt Type</span>' + uwSelect(key, "ltype", c.ltype, [["io", "Interest-only"], ["am", "Amortizing"]]) + '</label>'
+    + (c.ltype === "am" ? uwInput(key, "am", "Amortization (yrs)", uwShown(s, "am", c.am)) : "")
+    + uwInput(key, "term", "Original Loan Term (yrs)", uwShown(s, "term", c.term || ""))
+    + '<label class="uw-f"><span>Refinance</span>' + uwSelect(key, "ron", c.ron ? "1" : "0", [["1", "On"], ["0", "Off"]]) + '</label>'
+    + uwInput(key, "rrate", "Refi Interest (%)", uwShown(s, "rrate", c.rrate || ""))
+    + uwInput(key, "ram", "Refi Amortization (yrs)", uwShown(s, "ram", c.ram))
+    + '<button type="button" class="btn ghost uw-reset" data-uw-reset="' + esc(key) + '">Reset</button>'
+    + '</div>';
+  const avg = p.rows ? p.rows.reduce((t, r) => t + (r.coc || 0), 0) / p.rows.length : null;
+  const kpi = (l, v) => '<div class="uw-kpi"><span>' + l + '</span><b>' + esc(v) + '</b></div>';
+  const kpis = p.rows ? '<div class="uw-kpis">'
+    + kpi("Lot Rent Yr 1", uwFmt("rent", p.rows[0].rent))
+    + kpi("NOI Yr 1", uwFmt("noi", p.rows[0].noi))
+    + kpi("NOI Yr " + UW_YEARS, uwFmt("noi", p.rows[UW_YEARS - 1].noi))
+    + kpi("Cash-on-Cash Yr 1", uwFmt("coc", p.rows[0].coc))
+    + kpi("Avg Cash-on-Cash", uwFmt("coc", avg))
+    + kpi("Refi Year", p.refiYear ? String(p.refiYear) : "—")
+    + '</div>' : "";
+  return '<details class="uw" data-uw-panel="' + esc(key) + '"' + (open ? " open" : "") + '>'
+    + '<summary>Underwriting · Rent Increases &amp; ' + UW_YEARS + '-Year Projection</summary>'
+    + inputs + kpis + uwChartHTML(p) + '<div class="uw-tbl" data-uw-tbl="' + esc(key) + '">' + uwTableHTML(p) + '</div>'
+    + '</details>';
+}
+
+function uwFindRowByKey(key) {
+  const all = [].concat(DATA.listings || [], DATA.saved || [], DATA.pohPool || []);
+  return all.find(r => listingKey(r) === key || String(r.id) === key) || null;
+}
+function uwRefreshTable(key) {
+  const row = uwFindRowByKey(key);
+  if (!row) return;
+  const p = uwProject(row);
+  document.querySelectorAll('[data-uw-tbl="' + CSS.escape(key) + '"]').forEach(t => { t.innerHTML = uwTableHTML(p); });
+  document.querySelectorAll('[data-uw-panel="' + CSS.escape(key) + '"]').forEach(panel => {
+    const fresh = document.createElement("div"); fresh.innerHTML = uwPanelHTML(row);
+    const k = panel.querySelector(".uw-kpis"), nk = fresh.querySelector(".uw-kpis");
+    if (k && nk) k.replaceWith(nk);
+    uwBindTable(panel);
+  });
+}
+function uwRefresh(key) {
+  document.querySelectorAll('[data-uw-panel="' + CSS.escape(key) + '"]').forEach(panel => {
+    const row = uwFindRowByKey(key);
+    if (!row) return;
+    const fresh = document.createElement("div");
+    fresh.innerHTML = uwPanelHTML(row);
+    const np = fresh.firstElementChild;
+    const active = document.activeElement;
+    const f = active && panel.contains(active) ? active.dataset.uwF : null;
+    panel.replaceWith(np);
+    uwBindPanel(np);
+    if (f) { const inp = np.querySelector('[data-uw-f="' + f + '"]'); if (inp) inp.focus(); }
+  });
+}
+function uwBindPanel(panel) {
+  if (panel.dataset.uwBound) { uwBindTable(panel); return; }
+  panel.dataset.uwBound = "1";
+  panel.addEventListener("click", ev => ev.stopPropagation());
+  panel.addEventListener("toggle", () => { const k = panel.dataset.uwPanel; if (panel.open) uwOpen.add(k); else uwOpen.delete(k); });
+  panel.addEventListener("input", ev => {
+    const inp = ev.target.closest("[data-uw-f]");
+    if (!inp || inp.tagName === "SELECT") return;
+    uwSaveField(inp.dataset.uwKey, inp.dataset.uwF, inp.value.trim());
+    uwRefreshTable(inp.dataset.uwKey);
+  });
+  panel.addEventListener("change", ev => {
+    const inp = ev.target.closest("select[data-uw-f]");
+    if (!inp) return;
+    uwSaveField(inp.dataset.uwKey, inp.dataset.uwF, inp.value);
+    uwRefresh(inp.dataset.uwKey);
+  });
+  panel.addEventListener("click", ev => {
+    const rb = ev.target.closest("[data-uw-reset]");
+    if (!rb) return;
+    const all = uwAll(); delete all[rb.dataset.uwReset]; saveJSON(UW_KEY, all);
+    uwRefresh(rb.dataset.uwReset);
+  });
+  uwBindTable(panel);
+}
+function uwBindTable(panel) {
+  const key = panel.dataset.uwPanel;
+  panel.querySelectorAll("th[data-uwcol]").forEach(th => {
+    const k = th.dataset.uwcol;
+    th.addEventListener("pointerdown", ev => {
+      if (ev.target.closest(".uw-resizer") || ev.button !== 0) return;
+      ev.preventDefault();
+      const startX = ev.clientX; let dragging = false; let lastTarget = null;
+      const onMove = e => {
+        if (!dragging && Math.abs(e.clientX - startX) > 6) { dragging = true; th.classList.add("dragging"); }
+        if (!dragging) return;
+        const over = document.elementFromPoint(e.clientX, e.clientY);
+        const target = over && over.closest("th[data-uwcol]");
+        panel.querySelectorAll("th.drop-target").forEach(x => x.classList.remove("drop-target"));
+        if (target && target !== th) target.classList.add("drop-target"); if (target && target !== th) lastTarget = target;
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        th.classList.remove("dragging");
+        const target = panel.querySelector("th.drop-target") || (lastTarget && lastTarget.isConnected ? lastTarget : null);
+        panel.querySelectorAll("th.drop-target").forEach(x => x.classList.remove("drop-target"));
+        if (dragging && target && target.dataset.uwcol !== k) {
+          const order = uwColOrder(); const from = order.indexOf(k), to = order.indexOf(target.dataset.uwcol);
+          order.splice(from, 1); order.splice(to, 0, k); saveJSON(UW_ORDER_KEY, order);
+          uwRerenderAllTables();
+        } else if (!dragging) {
+          const cur = uwSort[key];
+          uwSort[key] = cur && cur.k === k ? { k, dir: cur.dir === "asc" ? "desc" : "asc" } : { k, dir: "asc" };
+          uwRefreshTable(key);
+        }
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+  });
+  panel.querySelectorAll(".uw-resizer").forEach(h => {
+    h.addEventListener("pointerdown", ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      const th = h.closest("th"), k = th.dataset.uwcol;
+      const startX = ev.clientX, startW = th.getBoundingClientRect().width;
+      const onMove = e => { const w = Math.max(48, Math.round(startW + (e.clientX - startX))); th.style.width = w + "px"; const widths = loadJSON(UW_WIDTH_KEY, {}) || {}; widths[k] = w; saveJSON(UW_WIDTH_KEY, widths); };
+      const onUp = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+  });
+}
+function uwRerenderAllTables() {
+  document.querySelectorAll("[data-uw-tbl]").forEach(t => { const r = uwFindRowByKey(t.dataset.uwTbl); if (r) t.innerHTML = uwTableHTML(uwProject(r)); });
+  document.querySelectorAll("[data-uw-panel]").forEach(uwBindTable);
+}
+function uwBindAll(root) { root.querySelectorAll("[data-uw-panel]").forEach(uwBindPanel); }
+function uwRenderSelected() {
+  const pane = document.getElementById("list");
+  if (!pane || view !== "table") return;
+  let box = document.getElementById("uwSelected");
+  const row = selectedId != null ? findRow(selectedId) : null;
+  if (!row || !isMhpRow(row)) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement("div"); box.id = "uwSelected"; pane.appendChild(box); }
+  box.innerHTML = '<div class="uw-selname">' + esc(row.name) + '</div>' + uwPanelHTML(row);
+  uwBindAll(box);
+}
