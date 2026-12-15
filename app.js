@@ -84,7 +84,7 @@ const COLS = {
   type: { label: "Type", type: "text" },
   est_value: { label: "Est. Value", type: "num" },
   purchase_cap: { label: "Purchase Cap", type: "pct" },
-  market_cap: { label: "Market Cap", type: "pct" },
+  market_cap: { label: "Market Comps Cap Rate", type: "pct" },
   vs_ask: { label: "Value vs Ask", type: "num" },
   current_rent: { label: "Current Rent", type: "num" },
   local_mkt_rent: { label: "Avg Local Mkt Rent", type: "num" },
@@ -937,12 +937,12 @@ function estValueInfo(row) {
     else color = "mid";
   }
   const lines = [
-    "Est. Value = adjusted NOI ÷ market cap rate.",
+    "Est. Value = adjusted NOI ÷ market comps cap rate.",
     "Basis: " + noiSource + ".",
     "Confidence: " + (confidence === "high" ? "High (stated NOI)" : confidence === "medium" ? "Medium (stated rent, occupancy, or gross income)" : "Low (area lot-rent, assumed occupancy, pad estimate, or cap-implied NOI)") + ".",
     capOverride != null
-      ? ("Your cap-rate override: " + cap.toFixed(2) + "% (computed market cap was " + mkt.cap.toFixed(2) + "%).")
-      : ("Market cap " + cap.toFixed(2) + "% (" + mkt.reason
+      ? ("Your cap-rate override: " + cap.toFixed(2) + "% (computed market comps cap rate was " + mkt.cap.toFixed(2) + "%).")
+       : ("Market comps cap rate " + cap.toFixed(2) + "% (" + mkt.reason
         + (mkt.pohNote ? "; " + mkt.pohNote : "")
         + (mkt.utilNote ? "; " + mkt.utilNote : "") + ")."),
   ];
@@ -963,7 +963,7 @@ function estValueInfo(row) {
   } else {
     lines.push("No asking price, so Purchase Cap and Value vs Ask are blank.");
   }
-  lines.push("Click the value to type your own dollar estimate, click Market Cap to change the cap rate, or reset to the calculated value.");
+  lines.push("Click the value to type your own dollar estimate, click Market Comps Cap Rate to change the cap rate, or reset to the calculated value.");
   return {
     value, calculatedValue, vsAsk, color, cap, capOverride, valueOverride,
     purchaseCap, noi, noiSource, confidence, edited, insufficient: false,
@@ -974,7 +974,7 @@ function promptCap(row) {
   const info = estValueInfo(row);
   const current = info.capOverride != null ? String(info.capOverride) : "";
   const computed = marketCapInfo(row).cap;
-  const hint = "Computed market cap is " + computed.toFixed(2) + "%. Enter a cap rate % to override, or leave blank to use the computed cap.";
+  const hint = "Computed market comps cap rate is " + computed.toFixed(2) + "%. Enter a cap rate % to override, or leave blank to use the computed cap.";
   const raw = window.prompt(hint, current);
   if (raw == null) return;
   const trimmed = String(raw).trim().replace(/%$/, "");
@@ -1651,10 +1651,10 @@ function blendedCardHTMLBase(row) {
   let col1 = "";
   if (ok) {
     col1 += bcRow("Purchase cap", ev.purchaseCap == null ? bcDash() : `<span class="${ev.edited ? "est-edited" : ""}">${esc(pctLabel(ev.purchaseCap, 2))}</span>`, ev.tooltip);
-    col1 += bcRow("Market cap", ev.cap == null ? bcDash() : `<button type="button" class="est-cap-btn${ev.capOverride != null ? " est-edited" : ""}" data-cap-edit="${esc(key)}" title="${esc(ev.tooltip)}" onclick="event.stopPropagation()">${esc(pctLabel(ev.cap, 2))}</button>`, ev.tooltip);
+    col1 += bcRow("Market Comps Cap Rate", ev.cap == null ? bcDash() : `<button type="button" class="est-cap-btn${ev.capOverride != null ? " est-edited" : ""}" data-cap-edit="${esc(key)}" title="${esc(ev.tooltip)}" onclick="event.stopPropagation()">${esc(pctLabel(ev.cap, 2))}</button>`, ev.tooltip);
   } else {
     col1 += bcRow("Purchase cap", bcDash(ev.tooltip));
-    col1 += bcRow("Market cap", bcDash(ev.tooltip));
+    col1 += bcRow("Market Comps Cap Rate", bcDash(ev.tooltip));
   }
   if (isMhp) {
     const cr = currentRentInfo(row);
@@ -3339,7 +3339,7 @@ function efIsEdited(row, f) {
 /* Card markup: tag values by their label */
 const EF_CARD_LABELS = {
   "Ask": "price", "Est. value": "est_value", "Value vs ask": "vs_ask", "Rent upside": "rent_upside",
-  "Purchase cap": "purchase_cap", "Market cap": "market_cap", "Current rent": "current_rent",
+  "Purchase cap": "purchase_cap", "Market cap": "market_cap", "Market Comps Cap Rate": "market_cap", "Current rent": "current_rent",
   "Avg local mkt rent": "local_mkt_rent", "Marketed NOI": "mkt_noi", "UW NOI": "uw_noi", "Cap": "cap", "Type": "type",
   "Pads": "pads", "Occupancy": "occupancy", "Utilities": "utilities", "Acres": "acres", "Seller financing": "sf_terms",
 };
