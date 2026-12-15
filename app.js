@@ -2681,6 +2681,7 @@ const UW_COLS = [
   { k: "cf", label: "Cash Flow" },
   { k: "coc", label: "Cash-on-Cash" },
   { k: "yld", label: "Yield on Investment" },
+  { k: "ipcap", label: "In-Place Cap Rate" },
   { k: "ccum", label: "Cumulative CF % of Cash Invested" },
   { k: "prin", label: "Principal Paydown" },
   { k: "troi", label: "Total ROI (CF + Principal)" },
@@ -2810,7 +2811,7 @@ function uwProject(row) {
     }
     const cf = noi - ds;
     cumCF += cf; cumPr += prin;
-    rows.push({ year: y, rent, gpr, ltl, inp, gross, noi, value: noi != null && d.cap ? noi / (d.cap / 100) : null, ds: -ds, cf, coc: equity ? cf / equity : null, yld: price ? noi / price : null, prin: -prin, ccum: equity ? cumCF / equity : null, troi: equity ? (cf + prin) / equity : null, ctroi: equity ? (cumCF + cumPr) / equity : null, refi: refiYear === y });
+    rows.push({ year: y, rent, gpr, ltl, inp, gross, noi, value: noi != null && d.cap ? noi / (d.cap / 100) : null, ds: -ds, cf, coc: equity ? cf / equity : null, yld: price ? noi / price : null, ipcap: price ? noi / price : null, acap: price ? noi / price : null, prin: -prin, ccum: equity ? cumCF / equity : null, troi: equity ? (cf + prin) / equity : null, ctroi: equity ? (cumCF + cumPr) / equity : null, refi: refiYear === y });
   }
   return { key, d, c, rows, price, loan, equity, refiYear };
 }
@@ -2819,7 +2820,7 @@ function uwFmt(k, v) {
   if (v == null || !isFinite(v)) return "—";
   if (k === "year") return String(v);
   if (k === "rent") return "$" + (Math.round(v * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
-  if (["coc", "yld", "ccum", "troi", "ctroi"].includes(k)) return (v * 100).toFixed(2) + "%";
+  if (["coc", "yld", "ipcap", "ccum", "troi", "ctroi"].includes(k)) return (v * 100).toFixed(2) + "%";
   const n = Math.round(v);
   return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US");
 }
@@ -2862,6 +2863,7 @@ function uwChartHTML(p) {
   const ccum = p.rows.map(r => r.ccum == null ? null : r.ccum * 100);
   const troi = p.rows.map(r => r.troi == null ? null : r.troi * 100);
   const ctroi = p.rows.map(r => r.ctroi == null ? null : r.ctroi * 100);
+  const ipcap = p.rows.map(r => r.ipcap == null ? null : r.ipcap * 100);
   const all = coc.concat(yld, ccum, troi, ctroi).filter(v => v != null);
   let mx = Math.max(0, ...all), mn = Math.min(0, ...all);
   if (mx === mn) mx = mn + 1;
@@ -2873,11 +2875,12 @@ function uwChartHTML(p) {
   g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#94a3b8"/>';
   const line = (arr, color, dash) => '<polyline fill="none" stroke="' + color + '" stroke-width="2.5"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' points="' + arr.map((v, i) => v == null ? '' : cx(i) + ',' + y(v)).filter(Boolean).join(' ') + '"/>' + arr.map((v, i) => v == null ? '' : '<circle cx="' + cx(i) + '" cy="' + y(v) + '" r="3.5" fill="' + color + '"/>').join('');
   g += line(ccum, '#0f7b4a', '6 4') + line(ctroi, '#c05621', '2 3') + line(troi, '#7c3aed') + line(yld, '#c9a227') + line(coc, '#13315c');
+  g += line(ipcap, '#db2777', '8 3');
   const pct = v => v == null ? '—' : v.toFixed(2) + '%';
   p.rows.forEach((r, i) => {
     if (p.refiYear === r.year) g += '<line x1="' + cx(i) + '" x2="' + cx(i) + '" y1="' + pt + '" y2="' + (H - pb) + '" stroke="#c05621" stroke-dasharray="4 3"/>';
     g += '<text x="' + cx(i) + '" y="' + (H - pb + 16) + '" text-anchor="middle" font-size="11" fill="#475569">' + r.year + '</text>';
-    g += '<rect class="uw-hz" x="' + (pl + i * gw) + '" y="0" width="' + gw + '" height="' + (H - pb) + '" fill="transparent"><title>Year ' + r.year + (p.refiYear === r.year ? ' (refi)' : '') + ': Cash-on-Cash ' + pct(coc[i]) + ' · Yield on Investment ' + pct(yld[i]) + ' · Cumulative CF % ' + pct(ccum[i]) + ' · Total ROI ' + pct(troi[i]) + ' · Cumulative Total ROI ' + pct(ctroi[i]) + ' · Cash Flow ' + uwFmt('cf', r.cf) + ' · NOI ' + uwFmt('noi', r.noi) + '</title></rect>';
+    g += '<rect class="uw-hz" x="' + (pl + i * gw) + '" y="0" width="' + gw + '" height="' + (H - pb) + '" fill="transparent"><title>Year ' + r.year + (p.refiYear === r.year ? ' (refi)' : '') + ': Cash-on-Cash ' + pct(coc[i]) + ' · Yield on Investment ' + pct(yld[i]) + ' · Cumulative CF % ' + pct(ccum[i]) + ' · Total ROI ' + pct(troi[i]) + ' · Cumulative Total ROI ' + pct(ctroi[i]) + ' · In-Place Cap Rate ' + pct(ipcap[i]) + ' · Cash Flow ' + uwFmt('cf', r.cf) + ' · NOI ' + uwFmt('noi', r.noi) + '</title></rect>';
   });
   g += '<text transform="translate(14,' + ((pt + H - pb) / 2) + ') rotate(-90)" text-anchor="middle" font-size="11" fill="#475569">%</text>';
   g += '<rect x="' + (pl + 10) + '" y="' + (H - 14) + '" width="18" height="4" fill="#13315c"/><text x="' + (pl + 32) + '" y="' + (H - 8) + '" font-size="11" fill="#334155">Cash-on-Cash</text>';
@@ -2885,7 +2888,34 @@ function uwChartHTML(p) {
   g += '<rect x="' + (pl + 300) + '" y="' + (H - 14) + '" width="18" height="4" fill="#0f7b4a"/><text x="' + (pl + 322) + '" y="' + (H - 8) + '" font-size="11" fill="#334155">Cumulative CF % of Cash Invested</text>';
   g += '<rect x="' + (pl + 10) + '" y="' + (H - 28) + '" width="18" height="4" fill="#7c3aed"/><text x="' + (pl + 32) + '" y="' + (H - 22) + '" font-size="11" fill="#334155">Total ROI (CF + Principal)</text>';
   g += '<rect x="' + (pl + 190) + '" y="' + (H - 28) + '" width="18" height="4" fill="#c05621"/><text x="' + (pl + 212) + '" y="' + (H - 22) + '" font-size="11" fill="#334155">Cumulative Total ROI</text>';
+  g += '<rect x="' + (pl + 380) + '" y="' + (H - 28) + '" width="18" height="4" fill="#db2777"/><text x="' + (pl + 402) + '" y="' + (H - 22) + '" font-size="11" fill="#334155">In-Place Cap Rate</text>';
   return '<div class="uw-chart"><div class="uw-chart-h">Performance · Cash-on-Cash, Yield on Investment &amp; Total ROI</div><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cash-on-cash return and yield on investment by year">' + g + '</svg></div>';
+}
+
+
+function uwCapChartHTML(p) {
+  if (!p.rows) return "";
+  const W = 720, H = 230, pl = 58, pr = 12, pt = 22, pb = 46, n = p.rows.length;
+  const vals = p.rows.map(r => r.acap == null ? null : r.acap * 100);
+  const all = vals.filter(v => v != null);
+  let mx = Math.max(0, ...all), mn = Math.min(0, ...all);
+  if (mx === mn) mx = mn + 1;
+  const pad = (mx - mn) * 0.18; mx += pad; if (mn < 0) mn -= pad;
+  const y = v => pt + (mx - v) / (mx - mn) * (H - pt - pb);
+  const gw = (W - pl - pr) / n, cx = i => pl + i * gw + gw / 2;
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = mn + (mx - mn) * i / 4; g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e2e8f0"/><text x="' + (pl - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="#475569">' + v.toFixed(1) + '%</text>'; }
+  g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#94a3b8"/>';
+  g += '<polyline fill="none" stroke="#13315c" stroke-width="2.5" points="' + vals.map((v, i) => v == null ? '' : cx(i) + ',' + y(v)).filter(Boolean).join(' ') + '"/>';
+  g += vals.map((v, i) => v == null ? '' : '<circle cx="' + cx(i) + '" cy="' + y(v) + '" r="3.5" fill="#13315c"/><text x="' + cx(i) + '" y="' + (y(v) - 8) + '" text-anchor="middle" font-size="10" fill="#13315c">' + v.toFixed(2) + '%</text>').join('');
+  p.rows.forEach((r, i) => {
+    if (p.refiYear === r.year) g += '<line x1="' + cx(i) + '" x2="' + cx(i) + '" y1="' + pt + '" y2="' + (H - pb) + '" stroke="#c05621" stroke-dasharray="4 3"/>';
+    g += '<text x="' + cx(i) + '" y="' + (H - pb + 16) + '" text-anchor="middle" font-size="11" fill="#475569">' + r.year + '</text>';
+    g += '<rect class="uw-hz" x="' + (pl + i * gw) + '" y="0" width="' + gw + '" height="' + (H - pb) + '" fill="transparent"><title>Year ' + r.year + (p.refiYear === r.year ? ' (refi)' : '') + ': Annualized Cap Rate ' + (vals[i] == null ? '—' : vals[i].toFixed(2) + '%') + ' · NOI ' + uwFmt('noi', r.noi) + '</title></rect>';
+  });
+  g += '<text transform="translate(14,' + ((pt + H - pb) / 2) + ') rotate(-90)" text-anchor="middle" font-size="11" fill="#475569">%</text>';
+  g += '<rect x="' + (pl + 10) + '" y="' + (H - 14) + '" width="18" height="4" fill="#13315c"/><text x="' + (pl + 32) + '" y="' + (H - 8) + '" font-size="11" fill="#334155">Annualized Cap Rate (NOI ÷ price)</text>';
+  return '<div class="uw-chart uw-capchart"><div class="uw-chart-h">Annualized Cap Rate %</div><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Annualized cap rate by year">' + g + '</svg></div>';
 }
 
 function uwPanelHTML(row) {
@@ -2922,7 +2952,7 @@ function uwPanelHTML(row) {
     + '</div>' : "";
   return '<details class="uw" data-uw-panel="' + esc(key) + '"' + (open ? " open" : "") + '>'
     + '<summary>Underwriting · Rent Increases &amp; ' + UW_YEARS + '-Year Projection</summary>'
-    + inputs + kpis + uwChartHTML(p) + '<div class="uw-tbl" data-uw-tbl="' + esc(key) + '">' + uwTableHTML(p) + '</div>'
+    + inputs + kpis + uwChartHTML(p) + uwCapChartHTML(p) + '<div class="uw-tbl" data-uw-tbl="' + esc(key) + '">' + uwTableHTML(p) + '</div>'
     + '</details>';
 }
 
