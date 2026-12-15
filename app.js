@@ -1634,7 +1634,7 @@ function blendedCardHTMLBase(row) {
 
   // Headline KPI tiles
   const tile = (k, v, cls) => `<div class="bc-tile"><div class="bc-tk">${esc(k)}</div><div class="bc-tv ${cls || ""}">${v}</div></div>`;
-  const askTile = tile("Ask", row.price == null || row.price === "" ? `<span class="bc-na">Unpriced</span>` : esc(moneyCompact(row.price)));
+  const askTile = tile("Ask", `<span class="ask-price">${row.price == null || row.price === "" ? `<span class="bc-na">Unpriced</span>` : esc(moneyCompact(row.price))}</span>${askCapSuffixHTML(row, false)}`);
   let estTile, vsTile;
   if (ok) {
     estTile = tile("Est. value", `${confDot(ev.confidence)}<button type="button" class="est-btn bc-edit${ev.edited ? " est-edited" : ""}" data-value-edit="${esc(key)}" title="${esc(ev.tooltip)}" onclick="event.stopPropagation()">${esc(moneyCompact(ev.value))}</button>${ev.edited ? ` <span class="edited-mark">edited</span>` : ""}${resetBtn}`);
@@ -1761,7 +1761,7 @@ function cellHTML(row, k) {
   if (k === "status") return statusSelect(row.id, "status");
   if (k === "chase") return statusSelect(row.id, "chase");
   if (k === "name") return `<div class="name"><a href="${esc(row.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(row.name)}</a></div>`;
-  if (k === "price") return `<span class="p">${money(row.price)}</span>`;
+  if (k === "price") return `<span class="p"><span class="ask-price">${money(row.price)}</span>${askCapSuffixHTML(row, true)}</span>`;
   if (k === "pop3") return popTripleHTML(row, true);
   if (k === "is_new") return row.is_new ? "New" : "Seen";
   if (k === "missing") return (row.missing_fields || []).length ? esc((row.missing_fields || []).join(", ")) : "—";
@@ -3138,7 +3138,7 @@ function popTripleHTML(row, table) {
    Output edits (derived figures typed over directly) are applied inside the
    derived computations. Stored in localStorage keyed by listing id -> field. */
 const EF_KEY = "mhpDealTracker.fieldEdits.v1";
-const EF_OUT = { local_mkt_rent: 1, rent_upside: 1, uw_noi: 1, uw_vs_mkt: 1, purchase_cap: 1, vs_ask: 1, dom: 1 };
+const EF_OUT = { ask_cap: 1, local_mkt_rent: 1, rent_upside: 1, uw_noi: 1, uw_vs_mkt: 1, purchase_cap: 1, vs_ask: 1, dom: 1 };
 const EF_NUM_OUT = EF_OUT;
 let EF_ORIG = new Map();
 let EF_ORIG_FACTS = {};
@@ -3306,6 +3306,7 @@ function efRawValue(row, f) {
   }
   switch (f) {
     case "price": return row.price == null || row.price === "" ? "" : String(row.price);
+    case "ask_cap": { const a = askingCapInfo(row); return a.cap == null ? "" : String(Math.round(a.cap * 100) / 100); }
     case "est_value": { const ev = estValueInfo(row); return ev.value == null ? "" : String(Math.round(ev.value)); }
     case "market_cap": { const ev = estValueInfo(row); return ev.cap == null ? "" : String(Math.round(ev.cap * 100) / 100); }
     case "purchase_cap": { const ev = estValueInfo(row); return ev.purchaseCap == null ? "" : String(Math.round(ev.purchaseCap * 100) / 100); }
@@ -3363,6 +3364,12 @@ function efWrapCard(row, html) {
     const k = (t.querySelector(".bc-tk") || {}).textContent;
     const f = EF_CARD_LABELS[(k || "").trim()];
     const v = t.querySelector(".bc-tv");
+    if (f === "price" && v) {
+      efMark(v.querySelector(".ask-price") || v, row, "price");
+      const ac = v.querySelector(".ask-cap");
+      if (ac) efMark(ac, row, "ask_cap");
+      return;
+    }
     if (f && v) efMark(efValueTarget(v), row, f);
   });
   root.querySelectorAll(".bc-r").forEach(r => {
@@ -3500,6 +3507,12 @@ function efDecorateTable(root) {
       if (k === "est_value") { const b = td.querySelector("button.est-btn"); efMark(b || td, row, k); return; }
       if (k === "market_cap") { const b = td.querySelector("button.est-cap-btn"); efMark(b || td, row, k); return; }
       if (k === "score") { const b = td.querySelector(".score-badge"); efMark(b || td, row, k); return; }
+      if (k === "price") {
+        efMark(td.querySelector(".ask-price") || td, row, "price");
+        const ac = td.querySelector(".ask-cap");
+        if (ac) efMark(ac, row, "ask_cap");
+        return;
+      }
       if (k === "name") { const a = td.querySelector(".name") || td; efMark(a, row, k); return; }
       const inner = td.children.length === 1 && td.children[0].tagName === "SPAN" ? td.children[0] : td;
       efMark(inner, row, k);
@@ -3612,4 +3625,35 @@ function efBind() {
     if (EF_ACTIVE) { EF_ACTIVE.done = true; EF_ACTIVE = null; }
     efRevert(el);
   }, true);
+}
+
+/* ---------- Asking cap rate next to the Ask price ----------
+   Stated listing cap if the data has one; otherwise marketed (stated) NOI / asking price;
+   otherwise nothing. A typed ask_cap overrides until right-click revert. */
+function statedListingCap(row) {
+  const raw = row && row.cap;
+  if (raw != null && String(raw).trim() !== "" && !/^\s*n\/a/i.test(String(raw))) {
+    const n = firstNum(raw);
+    if (n != null && n > 0) return n;
+  }
+  const fx = listingFacts(row);
+  if (fx && fx.listing_cap != null && Number(fx.listing_cap) > 0) return Number(fx.listing_cap);
+  return null;
+}
+function askingCapInfo(row) {
+  const ov = efOut(row, "ask_cap");
+  if (ov != null) return { cap: ov, kind: "edited" };
+  const st = statedListingCap(row);
+  if (st != null) return { cap: st, kind: "stated" };
+  const mkt = isMhpRow(row) ? statedNoi(row) : null;
+  const ask = (row.price == null || row.price === "") ? null : Number(row.price);
+  if (mkt && mkt.noi > 0 && ask != null && ask > 0) return { cap: (mkt.noi / ask) * 100, kind: "computed" };
+  return { cap: null, kind: "none" };
+}
+function askCapSuffixHTML(row, table) {
+  const a = askingCapInfo(row);
+  if (a.cap == null && !efHas(row, "ask_cap")) return "";
+  const txt = a.cap == null ? "\u2014" : (Math.round(a.cap * 100) / 100).toFixed(2).replace(/\.?0+$/, "") + "%";
+  const title = a.kind === "stated" ? "Asking cap rate stated in the listing" : (a.kind === "computed" ? "Asking cap rate = marketed NOI / asking price" : "Asking cap rate");
+  return `<span class="ask-sep"> / </span><span class="ask-cap" title="${esc(title)}">${esc(txt)}</span>`;
 }

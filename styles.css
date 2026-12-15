@@ -756,3 +756,5 @@ input.ef-input {
 }
 .pop-triple { white-space: nowrap; }
 .pop-sep { color: var(--muted, #6b7280); }
+.ask-sep { color: var(--muted, #6b7280); font-weight: 500; }
+.ask-cap { white-space: nowrap; }
