@@ -732,3 +732,27 @@ table.uw-table tr.uw-refi td { background: #fff7e0; }
 
 table.uw-table th[style*="width"] { min-width: 0; }
 table.uw-table th { overflow: hidden; text-overflow: ellipsis; }
+
+/* Click-to-edit figures */
+.ef { cursor: text; border-radius: 4px; }
+.ef:hover { outline: 1px dashed #b8c2cc; outline-offset: 1px; }
+.ef.ef-edited, .score-badge.ef-edited, .pill.ef-edited, .bc-dom.ef-edited {
+  color: #4c2fb0 !important;
+  background: #f1ecfb !important;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.ef.ef-edited a { color: #4c2fb0 !important; }
+.ef-editing { outline: none !important; }
+input.ef-input {
+  font: inherit;
+  color: inherit;
+  padding: 0 3px;
+  border: 1px solid #4c2fb0;
+  border-radius: 4px;
+  background: #fff;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.pop-triple { white-space: nowrap; }
+.pop-sep { color: var(--muted, #6b7280); }

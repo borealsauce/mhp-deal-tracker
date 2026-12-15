@@ -73,7 +73,7 @@ const COLS = {
   cap: { label: "Cap", type: "pct" },
   occupancy: { label: "Occupancy", type: "pct" },
   utilities: { label: "Utilities", type: "text" },
-  pop3: { label: "3-mi pop", type: "num" },
+  pop3: { label: "3/5/10-mi pop", type: "num" },
   sf_terms: { label: "Seller financing", type: "text" },
   is_new: { label: "New / seen", type: "bool" },
   missing: { label: "Missing fields", type: "missing" },
@@ -684,10 +684,14 @@ function underwrittenNoi(row) {
 function noiCompareInfo(row) {
   const stated = isMhpRow(row) ? statedNoi(row) : null;
   const uw = underwrittenNoi(row);
-  const mkt = stated ? stated.noi : null;
-  const uwv = uw ? uw.noi : null;
+  let mkt = stated ? stated.noi : null;
+  let uwv = uw ? uw.noi : null;
+  const _uwOv = efOut(row, "uw_noi");
+  if (_uwOv != null) uwv = _uwOv;
   let variance = null;
   if (mkt != null && mkt > 0 && uwv != null) variance = ((uwv - mkt) / mkt) * 100;
+  const _uvOv = efOut(row, "uw_vs_mkt");
+  if (_uvOv != null) variance = _uvOv;
   let color = "";
   if (variance != null) {
     if (variance >= -5) color = "up";
@@ -828,6 +832,8 @@ function localMarketRentInfo(row) {
   });
   if (comps.length > 6) lines.push("• +" + (comps.length - 6) + " more");
   const info = { rent, tier, n: comps.length, basis, tooltip: lines.join("\n") };
+  const _lmOv = efOut(row, "local_mkt_rent");
+  if (_lmOv != null) { info.rent = _lmOv; info.tooltip = "Your edited avg local market lot rent: " + money(_lmOv) + "/mo"; }
   _lmrCache[key] = info;
   return info;
 }
@@ -841,6 +847,8 @@ function currentRentInfo(row) {
   if (!row || !isMhpRow(row)) return null;
   const m = EST.current_lot_rent || {};
   const c = m[listingKey(row)] || m[String(row.id)];
+  const _crOv = efOut(row, "current_rent");
+  if (_crOv != null) return { rent: _crOv, label: null, tooltip: "Your edited current lot rent: " + money(Math.round(_crOv)) + "/mo" };
   if (!c || !(Number(c.rent) > 0)) return null;
   const rent = Number(c.rent);
   const shown = c.label ? c.label + "/mo (midpoint " + money(Math.round(rent)) + ")" : money(Math.round(rent)) + "/mo";
@@ -852,7 +860,9 @@ function rentUpsideInfo(row) {
   const cr = currentRentInfo(row);
   const lm = localMarketRentInfo(row);
   if (!cr || !lm || !(cr.rent > 0)) return null;
-  const pct = ((lm.rent - cr.rent) / cr.rent) * 100;
+  let pct = ((lm.rent - cr.rent) / cr.rent) * 100;
+  const _ruOv = efOut(row, "rent_upside");
+  if (_ruOv != null) pct = _ruOv;
   const color = pct >= 5 ? "up" : (pct <= -5 ? "down" : "mid");
   const tooltip = "Rent upside: " + upsideLabel(pct) + "\nCurrent rent " + money(Math.round(cr.rent)) + "/mo -> avg local market rent " + money(lm.rent) + "/mo";
   return { pct, color, tooltip };
@@ -894,8 +904,10 @@ function estValueInfo(row) {
   }
   const stated = statedNoi(row);
   const derived = stated ? null : derivedNoi(row);
-  const noi = stated ? stated.noi : (derived ? derived.noi : null);
-  const noiSource = stated ? stated.detail : (derived ? derived.detail : null);
+  let noi = stated ? stated.noi : (derived ? derived.noi : null);
+  let noiSource = stated ? stated.detail : (derived ? derived.detail : null);
+  const _uwNoiOv = isMhpRow(row) ? efOut(row, "uw_noi") : null;
+  if (_uwNoiOv != null) { noi = _uwNoiOv; noiSource = "Your edited UW NOI " + money(Math.round(_uwNoiOv)); }
   const confidence = stated ? "high" : (derived ? derived.confidence : null);
   if (noi == null || noi <= 0) {
     return {
@@ -909,13 +921,17 @@ function estValueInfo(row) {
   const cap = capOverride != null ? capOverride : mkt.cap;
   const calculatedValue = noi / (cap / 100);
   const valueOverride = getValueOverride(row);
-  const edited = valueOverride != null || capOverride != null;
   const value = valueOverride != null ? valueOverride : calculatedValue;
   const ask = (row.price == null || row.price === "") ? null : Number(row.price);
-  const purchaseCap = (ask != null && ask > 0) ? (noi / ask) * 100 : null;
+  let purchaseCap = (ask != null && ask > 0) ? (noi / ask) * 100 : null;
+  const _pcOv = efOut(row, "purchase_cap");
+  if (_pcOv != null) purchaseCap = _pcOv;
+  const edited = valueOverride != null || capOverride != null || _pcOv != null || efOut(row, "vs_ask") != null;
   let vsAsk = null, color = null;
   if (ask != null && ask > 0) {
     vsAsk = ((value - ask) / ask) * 100;
+    const _vsOv = efOut(row, "vs_ask");
+    if (_vsOv != null) vsAsk = _vsOv;
     if (value >= ask) color = "up";
     else if (ask > value * 1.2) color = "down";
     else color = "mid";
@@ -1405,6 +1421,8 @@ function parseListedOn(row) {
   return isNaN(d.getTime()) ? null : d;
 }
 function daysOnMarket(row) {
+  const _dOv = (typeof efOut === "function") ? efOut(row, "dom") : null;
+  if (_dOv != null) return _dOv;
   const d = parseListedOn(row);
   if (!d) return null;
   const now = new Date();
@@ -1597,6 +1615,9 @@ function bcRow(k, v, title) {
 function bcDash(title) { return `<span class="bc-na"${title ? ` title="${esc(title)}"` : ""}>—</span>`; }
 
 function blendedCardHTML(row) {
+  return efWrapCard(row, blendedCardHTMLBase(row));
+}
+function blendedCardHTMLBase(row) {
   const miss = (row.missing_fields || []).map(esc).join(", ");
   const brokerBits = [];
   if (row.broker_name) brokerBits.push(esc(row.broker_name));
@@ -1654,7 +1675,7 @@ function blendedCardHTML(row) {
   if (isMhp) col2 += bcRow("TOH / POH", `${typeof row.toh === "number" ? row.toh : "—"} / ${typeof row.poh === "number" ? row.poh : "—"}`);
   col2 += bcRow("Occupancy", esc(dash(row.occupancy)));
   col2 += bcRow("Utilities", esc(dash(row.utilities)));
-  col2 += bcRow("3-mi pop", row.pop3 == null ? "—" : Number(row.pop3).toLocaleString("en-US"));
+  col2 += bcRow("3 / 5 / 10-mi pop", popTripleHTML(row, false));
   if (row.acres) col2 += bcRow("Acres", esc(row.acres));
   if (row.sf_terms) col2 += bcRow("Seller financing", esc(row.sf_terms));
 
@@ -1663,7 +1684,7 @@ function blendedCardHTML(row) {
   if (padsTxt !== "n/a") chips.push(`${esc(padsTxt)} pads`);
   if (isMhp && (typeof row.toh === "number" || typeof row.poh === "number")) chips.push(`TOH ${typeof row.toh === "number" ? row.toh : "—"} · POH ${typeof row.poh === "number" ? row.poh : "—"}`);
   if (dash(row.utilities) !== "n/a") chips.push(esc(row.utilities));
-  if (row.pop3 != null) chips.push(`3-mi pop ${Number(row.pop3).toLocaleString("en-US")}`);
+  if (row.pop3 != null || row.pop5 != null || row.pop10 != null) chips.push(`3/5/10-mi pop ${popTripleHTML(row, false)}`);
   const chipHTML = chips.length ? `<div class="bc-chips">${chips.map(c => `<span class="bc-chip">${c}</span>`).join("")}</div>` : "";
 
   const sf = String(row.sf_terms || "");
@@ -1728,7 +1749,7 @@ function tableHTML(rows) {
   const body = rows.map(row => {
     const cells = cols.map(k => {
       const cls = (k === "sel") ? ' class="sel-cell"' : (k === "act" ? ' class="act-cell"' : "");
-      return `<td${cls}>${cellHTML(row, k)}</td>`;
+      return `<td${cls} data-col="${esc(k)}">${cellHTML(row, k)}</td>`;
     }).join("");
     const deleted = isDeleted(row) ? " deleted" : "";
     return `<tr class="tr g-${row.group}${selectedId==row.id?" selected":""}${deleted}" data-id="${row.id}">${cells}</tr>`;
@@ -1741,7 +1762,7 @@ function cellHTML(row, k) {
   if (k === "chase") return statusSelect(row.id, "chase");
   if (k === "name") return `<div class="name"><a href="${esc(row.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(row.name)}</a></div>`;
   if (k === "price") return `<span class="p">${money(row.price)}</span>`;
-  if (k === "pop3") return popFmt(row.pop3);
+  if (k === "pop3") return popTripleHTML(row, true);
   if (k === "is_new") return row.is_new ? "New" : "Seen";
   if (k === "missing") return (row.missing_fields || []).length ? esc((row.missing_fields || []).join(", ")) : "—";
   if (k === "broker") return esc([row.broker_name, row.brokerage].filter(Boolean).join(" — ") || "n/a");
@@ -2047,7 +2068,7 @@ function exportCell(row, k) {
   if (k === "chase") return getChase(row.id);
   if (k === "name") return row.name || "";
   if (k === "price") return row.price == null || row.price === "" ? "" : row.price;
-  if (k === "pop3") return row.pop3 == null ? "" : row.pop3;
+  if (k === "pop3") return row.pop3 == null && row.pop5 == null && row.pop10 == null ? "" : popTripleText(row);
   if (k === "is_new") return row.is_new ? "New" : "Seen";
   if (k === "missing") return (row.missing_fields || []).join("; ");
   if (k === "broker") return [row.broker_name, row.brokerage].filter(Boolean).join(" — ");
@@ -2102,6 +2123,8 @@ function renderList(rows) {
   }
   pane.innerHTML = view === "table" ? tableHTML(rows) : `<div class="cards">${rows.map(cardHTML).join("")}</div>`;
   bindListEvents(pane);
+  if (view === "table") efDecorateTable(pane);
+  efBind();
   if (view === "table") uwRenderSelected();
   uwBindAll(pane);
 }
@@ -2554,6 +2577,7 @@ function exportNotesJson() {
     capOverrides: capOverrideMap(),
     valueOverrides: valueOverrideMap(),
     scoreOverrides: scoreOverrideMap(),
+    fieldEdits: efAll(),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
@@ -2579,6 +2603,15 @@ function importNotesJson(file) {
           else if (typeof v === "string" || typeof v === "number") m[k] = String(v);
         });
         saveJSON(LS.notes, m);
+      }
+      if (data.fieldEdits && typeof data.fieldEdits === "object" && !Array.isArray(data.fieldEdits)) {
+        const m = efAll();
+        Object.keys(data.fieldEdits).forEach(k => {
+          const v = data.fieldEdits[k];
+          if (v && typeof v === "object") m[k] = Object.assign({}, m[k] || {}, v);
+        });
+        saveJSON(EF_KEY, m);
+        efApplyAll();
       }
       if (data.deleted) {
         const d = deletedKeySet();
@@ -2643,13 +2676,17 @@ function main() {
     fetch(SAVED_URL).then(res => res.ok ? res.json() : { listings: [] }).catch(() => ({ listings: [] })),
     fetch(EST_URL).then(res => res.ok ? res.json() : {}).catch(() => ({})),
     fetch(POH_POOL_URL).then(res => res.ok ? res.json() : { listings: [] }).catch(() => ({ listings: [] })),
-  ]).then(([data, saved, est, pohPool]) => {
+    fetch("data/pop_radii.json").then(res => res.ok ? res.json() : { parks: {} }).catch(() => ({ parks: {} })),
+  ]).then(([data, saved, est, pohPool, popRadii]) => {
       DATA = data;
       DATA.saved = saved.listings || saved.saved || [];
       DATA.pohPool = (pohPool && pohPool.listings) || [];
       if (est && typeof est === "object") EST = Object.assign(EST, est);
       _lmrPool = null; _lmrCache = {};
       enrichFromSaved();
+      attachPopRadii(popRadii);
+      efInitOriginals();
+      efApplyAll();
       const asof = byId("asof"); if (asof) asof.textContent = "As of " + (DATA.as_of_label || DATA.as_of || "");
       fillStates();
       renderCounts();
@@ -3073,4 +3110,506 @@ function uwRenderSelected() {
   if (!box) { box = document.createElement("div"); box.id = "uwSelected"; pane.appendChild(box); }
   box.innerHTML = '<div class="uw-selname">' + esc(row.name) + '</div>' + uwPanelHTML(row);
   uwBindAll(box);
+}
+
+/* ---------- 5 / 10-mile population (same Census block-group method as 3-mile) ---------- */
+function attachPopRadii(pr) {
+  const m = (pr && pr.parks) || {};
+  [].concat(DATA.listings || [], DATA.saved || [], DATA.pohPool || []).forEach(r => {
+    const p = m[String(r.id)];
+    r.pop5 = p && p.pop5 != null ? p.pop5 : null;
+    r.pop10 = p && p.pop10 != null ? p.pop10 : null;
+  });
+}
+function popTripleText(row) {
+  const f = n => (n == null || n === "") ? "—" : Number(n).toLocaleString("en-US");
+  return f(row.pop3) + " / " + f(row.pop5) + " / " + f(row.pop10);
+}
+function popTripleHTML(row, table) {
+  if (row.pop3 == null && row.pop5 == null && row.pop10 == null && !efHas(row, "pop3") && !efHas(row, "pop5") && !efHas(row, "pop10")) return table ? "n/a" : "—";
+  const f = n => (n == null || n === "") ? "—" : Number(n).toLocaleString("en-US");
+  const part = (fld) => `<span class="pop-part" data-pop="${fld}">${esc(f(row[fld]))}</span>`;
+  return `<span class="pop-triple">${part("pop3")}<span class="pop-sep"> / </span>${part("pop5")}<span class="pop-sep"> / </span>${part("pop10")}</span>`;
+}
+
+/* ---------- Click-to-edit for every box / figure ----------
+   Input edits (price, pads, rents, NOI, pop, text...) are written onto the row /
+   est facts before render, so every derived figure recomputes from them.
+   Output edits (derived figures typed over directly) are applied inside the
+   derived computations. Stored in localStorage keyed by listing id -> field. */
+const EF_KEY = "mhpDealTracker.fieldEdits.v1";
+const EF_OUT = { local_mkt_rent: 1, rent_upside: 1, uw_noi: 1, uw_vs_mkt: 1, purchase_cap: 1, vs_ask: 1, dom: 1 };
+const EF_NUM_OUT = EF_OUT;
+let EF_ORIG = new Map();
+let EF_ORIG_FACTS = {};
+let EF_ORIG_CLR = {};
+
+function efAll() { const m = loadJSON(EF_KEY, {}); return (m && typeof m === "object") ? m : {}; }
+function efFor(row) { const m = efAll(); return m[listingKey(row)] || null; }
+function efHas(row, f) { const o = efFor(row); return !!(o && Object.prototype.hasOwnProperty.call(o, f)); }
+function efOut(row, f) {
+  if (!row) return null;
+  const o = efFor(row);
+  if (!o || !Object.prototype.hasOwnProperty.call(o, f)) return null;
+  const v = o[f];
+  if (typeof v === "number" && isFinite(v)) return v;
+  if (typeof v === "string" && v.trim() !== "") { const n = (f === "local_mkt_rent" || f === "current_rent") ? efParseMoney(v) : efParseOut(f, v); if (n != null && isFinite(n)) return n; }
+  return null;
+}
+function efRows() { return [].concat(DATA.listings || [], DATA.saved || [], DATA.pohPool || []); }
+function efInitOriginals() {
+  EF_ORIG = new Map();
+  efRows().forEach(r => EF_ORIG.set(r, JSON.parse(JSON.stringify(r))));
+  EF_ORIG_FACTS = JSON.parse(JSON.stringify(EST.listings || {}));
+  EF_ORIG_CLR = JSON.parse(JSON.stringify(EST.current_lot_rent || {}));
+}
+function efFactsFor(key) {
+  EST.listings = EST.listings || {};
+  if (!EST.listings[key]) EST.listings[key] = { id: key };
+  return EST.listings[key];
+}
+function efNum(v) {
+  if (typeof v === "number") return v;
+  return parseMoneyish(v);
+}
+function efApplyInput(row, f, v) {
+  const key = listingKey(row);
+  const blank = v == null || v === "";
+  if (f === "pads") {
+    row.pads = blank ? null : v;
+    const fx = efFactsFor(key);
+    const n = blank ? null : efNum(v);
+    if (n != null && n > 0) { fx.pads = n; fx.pads_source = "Your edited pad count: " + n; }
+    else { delete fx.pads; }
+    return;
+  }
+  if (f === "occupancy") {
+    row.occupancy = blank ? "n/a" : String(v);
+    const fx = efFactsFor(key);
+    delete fx.occupied; delete fx.occupancy_pct;
+    return;
+  }
+  if (f === "toh" || f === "poh") {
+    const n = blank ? null : efNum(v);
+    row[f] = (n != null && /^-?\d+(\.\d+)?$/.test(String(v).trim())) ? n : (blank ? null : v);
+    const fx = efFactsFor(key);
+    if (typeof row[f] === "number") fx[f] = row[f]; else delete fx[f];
+    return;
+  }
+  if (f === "current_rent") {
+    if (blank) return;
+    const n = efNum(v);
+    if (n == null || n <= 0) return;
+    const fx = efFactsFor(key);
+    const old = lotRentInfo(row);
+    fx.lot_rent = n; fx.lot_rent_source = "Your edited lot rent $" + n;
+    if (fx.gross_annual > 0 && old && old.rent > 0) fx.gross_annual = Number(fx.gross_annual) * n / old.rent;
+    if (fx.ltl) fx.ltl = Object.assign({}, fx.ltl, { inplace: n });
+    return;
+  }
+  if (f === "mkt_noi") {
+    const n = blank ? null : efNum(v);
+    row.noi = (n != null && n > 0) ? n : null;
+    const fx = efFactsFor(key);
+    if (n != null && n > 0) { fx.noi = n; fx.noi_source = "Your edited NOI " + money(n); } else { delete fx.noi; }
+    return;
+  }
+  if (f === "noi") {
+    const n = blank ? null : efNum(v);
+    row.noi = (n != null && n > 0) ? String(n) : null;
+    return;
+  }
+  if (f === "price") {
+    if (blank) { row.price = null; return; }
+    const n = efParseMoney(v);
+    row.price = n;
+    return;
+  }
+  if (f === "pop3" || f === "pop5" || f === "pop10") {
+    if (blank) { row[f] = null; return; }
+    const n = efNum(v);
+    row[f] = n == null ? null : Math.round(n);
+    return;
+  }
+  if (f === "missing") { row.missing_fields = blank ? [] : String(v).split(/\s*,\s*/).filter(Boolean); return; }
+  if (f === "broker") {
+    const s = blank ? "" : String(v);
+    const parts = s.split(/\s+—\s+/);
+    row.broker_name = parts[0] || "";
+    row.brokerage = parts.slice(1).join(" — ") || "";
+    return;
+  }
+  if (f === "phone") { row.broker_phone = blank ? "" : String(v); return; }
+  if (f === "email") { row.broker_email = blank ? "" : String(v); return; }
+  if (f === "type") { row.property_type = blank ? "" : String(v); row.type = row.property_type; return; }
+  if (f === "is_new") { row.is_new = /^\s*(new|yes|true|1)\s*$/i.test(String(v || "")); return; }
+  if (f === "address") { row.address = blank ? "" : String(v); return; }
+  row[f] = blank ? (typeof row[f] === "number" ? null : "") : v;
+}
+function efApplyAll() {
+  // restore originals
+  efRows().forEach(r => {
+    const o = EF_ORIG.get(r);
+    if (!o) return;
+    Object.keys(r).forEach(k => { if (!(k in o)) delete r[k]; });
+    Object.assign(r, JSON.parse(JSON.stringify(o)));
+  });
+  EST.listings = JSON.parse(JSON.stringify(EF_ORIG_FACTS));
+  EST.current_lot_rent = JSON.parse(JSON.stringify(EF_ORIG_CLR));
+  _lmrPool = null; _lmrCache = {};
+  const all = efAll();
+  const order = ["pads", "toh", "poh", "occupancy", "current_rent"];
+  efRows().forEach(r => {
+    const o = all[listingKey(r)];
+    if (!o) return;
+    const keys = Object.keys(o).filter(k => !EF_OUT[k]);
+    keys.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    keys.forEach(k => efApplyInput(r, k, o[k]));
+  });
+}
+function efSet(row, f, v) {
+  const all = efAll();
+  const key = listingKey(row);
+  const o = all[key] || {};
+  o[f] = v;
+  all[key] = o;
+  saveJSON(EF_KEY, all);
+  efApplyAll();
+}
+function efClear(row, f) {
+  const all = efAll();
+  const key = listingKey(row);
+  if (all[key]) {
+    delete all[key][f];
+    if (!Object.keys(all[key]).length) delete all[key];
+    saveJSON(EF_KEY, all);
+  }
+  efApplyAll();
+}
+function efParseMoney(v) {
+  if (typeof v === "number") return v;
+  const s = String(v == null ? "" : v).trim().toLowerCase().replace(/[$,\s]/g, "");
+  if (!s) return null;
+  const m = s.match(/^(-?\d*\.?\d+)([km])?$/);
+  if (!m) { const n = parseMoneyish(s); return n; }
+  let n = parseFloat(m[1]);
+  if (m[2] === "k") n *= 1000;
+  if (m[2] === "m") n *= 1000000;
+  return isFinite(n) ? n : null;
+}
+
+/* Raw value shown when editing starts */
+function efRawValue(row, f) {
+  const o = efFor(row);
+  if (o && Object.prototype.hasOwnProperty.call(o, f) && !EF_OUT[f] && !["est_value", "market_cap", "score"].includes(f)) {
+    return o[f] == null ? "" : String(o[f]);
+  }
+  switch (f) {
+    case "price": return row.price == null || row.price === "" ? "" : String(row.price);
+    case "est_value": { const ev = estValueInfo(row); return ev.value == null ? "" : String(Math.round(ev.value)); }
+    case "market_cap": { const ev = estValueInfo(row); return ev.cap == null ? "" : String(Math.round(ev.cap * 100) / 100); }
+    case "purchase_cap": { const ev = estValueInfo(row); return ev.purchaseCap == null ? "" : String(Math.round(ev.purchaseCap * 100) / 100); }
+    case "vs_ask": { const ev = estValueInfo(row); return ev.vsAsk == null ? "" : String(Math.round(ev.vsAsk * 10) / 10); }
+    case "current_rent": { const c = currentRentInfo(row); return c ? String(Math.round(c.rent)) : ""; }
+    case "local_mkt_rent": { const c = localMarketRentInfo(row); return c ? String(c.rent) : ""; }
+    case "rent_upside": { const c = rentUpsideInfo(row); return c ? String(Math.round(c.pct * 10) / 10) : ""; }
+    case "mkt_noi": { const c = noiCompareInfo(row); return c.mkt == null ? "" : String(Math.round(c.mkt)); }
+    case "uw_noi": { const c = noiCompareInfo(row); return c.uwv == null ? "" : String(Math.round(c.uwv)); }
+    case "uw_vs_mkt": { const c = noiCompareInfo(row); return c.variance == null ? "" : String(Math.round(c.variance * 10) / 10); }
+    case "score": { const c = scoreInfo(row); return c.value == null ? "" : String(c.value); }
+    case "dom": { const n = daysOnMarket(row); return n == null ? "" : String(n); }
+    case "broker": return [row.broker_name, row.brokerage].filter(Boolean).join(" — ");
+    case "phone": return row.broker_phone || "";
+    case "email": return row.broker_email || "";
+    case "type": return row.property_type || row.type || "";
+    case "missing": return (row.missing_fields || []).join(", ");
+    case "is_new": return row.is_new ? "New" : "Seen";
+    case "toh": case "poh": return row[f] == null ? "" : String(row[f]);
+    default: { const v = row[f]; return v == null ? "" : String(v); }
+  }
+}
+function efIsEdited(row, f) {
+  if (f === "est_value") return getValueOverride(row) != null;
+  if (f === "market_cap") return getCapOverride(row) != null;
+  if (f === "score") return getScoreOverride(row.id) != null;
+  return efHas(row, f);
+}
+
+/* Card markup: tag values by their label */
+const EF_CARD_LABELS = {
+  "Ask": "price", "Est. value": "est_value", "Value vs ask": "vs_ask", "Rent upside": "rent_upside",
+  "Purchase cap": "purchase_cap", "Market cap": "market_cap", "Current rent": "current_rent",
+  "Avg local mkt rent": "local_mkt_rent", "Marketed NOI": "mkt_noi", "UW NOI": "uw_noi", "Cap": "cap", "Type": "type",
+  "Pads": "pads", "Occupancy": "occupancy", "Utilities": "utilities", "Acres": "acres", "Seller financing": "sf_terms",
+};
+const EF_TABLE_SKIP = { sel: 1, act: 1, status: 1, chase: 1, mynotes: 1 };
+function efMark(el, row, f) {
+  if (!el) return;
+  el.classList.add("ef");
+  el.dataset.ef = f;
+  el.dataset.eid = listingKey(row);
+  if (efIsEdited(row, f)) el.classList.add("ef-edited");
+}
+function efValueTarget(container) {
+  // Prefer the innermost element that carries the figure (button / colored span)
+  const inner = container.querySelector("button.est-btn, button.est-cap-btn, .vs-ask, .rent-up, .bc-na, span:not(.conf-dot):not(.edited-mark)");
+  return inner || container;
+}
+function efWrapCard(row, html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const root = tpl.content;
+  root.querySelectorAll(".bc-tile").forEach(t => {
+    const k = (t.querySelector(".bc-tk") || {}).textContent;
+    const f = EF_CARD_LABELS[(k || "").trim()];
+    const v = t.querySelector(".bc-tv");
+    if (f && v) efMark(efValueTarget(v), row, f);
+  });
+  root.querySelectorAll(".bc-r").forEach(r => {
+    const k = ((r.querySelector(".bc-k") || {}).textContent || "").trim();
+    const v = r.querySelector(".bc-v");
+    if (!v) return;
+    if (k === "TOH / POH") {
+      efSplitPair(v, row, "toh", "poh");
+      return;
+    }
+    if (k === "3 / 5 / 10-mi pop") { efMarkPop(v, row); return; }
+    const f = EF_CARD_LABELS[k];
+    if (f) efMark(efValueTarget(v), row, f);
+  });
+  root.querySelectorAll(".bc-chip").forEach(ch => {
+    if (ch.querySelector(".pop-part")) { efMarkPop(ch, row); return; }
+    const t = ch.textContent.trim();
+    let m;
+    if (/ pads$/.test(t)) { efWrapText(ch, row, "pads", /^(.+?)( pads)$/); return; }
+    m = t.match(/^TOH (.*) · POH (.*)$/);
+    if (m) { efSplitChipToh(ch, row); return; }
+    if (t === String(row.utilities || "").trim()) efMark(ch, row, "utilities");
+  });
+  const h3 = root.querySelector(".bc-title h3");
+  if (h3) efMark(h3, row, "name");
+  const meta = root.querySelector(".bc-title .meta");
+  if (meta) efSplitMeta(meta, row);
+  const dom = root.querySelector(".bc-dom");
+  if (dom) efMark(dom, row, "dom");
+  const sb = root.querySelector(".score-badge");
+  if (sb) efMark(sb, row, "score");
+  root.querySelectorAll(".bc-badges .pill").forEach(p => {
+    if (/^(New|Previously seen)$/.test(p.textContent.trim())) efMark(p, row, "is_new");
+  });
+  const ml = root.querySelector(".missing-line");
+  if (ml) {
+    const span = document.createElement("span");
+    while (ml.childNodes.length > 1) span.appendChild(ml.childNodes[1]);
+    // keep "Missing:" label; move the list into span
+    ml.appendChild(span);
+    efMark(span, row, "missing");
+  }
+  const br = root.querySelector(".broker");
+  if (br) efSplitBroker(br, row);
+  root.querySelectorAll(".flag-line").forEach((fl, i) => { fl.dataset.flagIdx = String(i); });
+  const d = document.createElement("div");
+  d.appendChild(root.cloneNode(true));
+  return d.innerHTML;
+}
+function efWrapText(el, row, f, re) {
+  const t = el.textContent;
+  const m = t.match(re);
+  if (!m) return;
+  el.textContent = "";
+  const s = document.createElement("span");
+  s.textContent = m[1];
+  el.appendChild(s);
+  el.appendChild(document.createTextNode(m[2]));
+  efMark(s, row, f);
+}
+function efSplitPair(v, row, fa, fb) {
+  const t = v.textContent;
+  const i = t.indexOf(" / ");
+  if (i < 0) return;
+  const a = t.slice(0, i), b = t.slice(i + 3);
+  v.textContent = "";
+  const sa = document.createElement("span"); sa.textContent = a;
+  const sb = document.createElement("span"); sb.textContent = b;
+  v.appendChild(sa); v.appendChild(document.createTextNode(" / ")); v.appendChild(sb);
+  efMark(sa, row, fa); efMark(sb, row, fb);
+}
+function efSplitChipToh(ch, row) {
+  const t = ch.textContent.trim();
+  const m = t.match(/^TOH (.*) · POH (.*)$/);
+  if (!m) return;
+  ch.textContent = "";
+  ch.appendChild(document.createTextNode("TOH "));
+  const sa = document.createElement("span"); sa.textContent = m[1];
+  ch.appendChild(sa);
+  ch.appendChild(document.createTextNode(" · POH "));
+  const sb = document.createElement("span"); sb.textContent = m[2];
+  ch.appendChild(sb);
+  efMark(sa, row, "toh"); efMark(sb, row, "poh");
+}
+function efMarkPop(container, row) {
+  container.querySelectorAll(".pop-part").forEach(p => efMark(p, row, p.dataset.pop));
+}
+function efSplitMeta(meta, row) {
+  const city = `${row.city}, ${row.state}`;
+  const t = meta.textContent;
+  meta.textContent = "";
+  const sc = document.createElement("span"); sc.textContent = row.city || "";
+  const ss = document.createElement("span"); ss.textContent = row.state || "";
+  meta.appendChild(sc); meta.appendChild(document.createTextNode(", ")); meta.appendChild(ss);
+  efMark(sc, row, "city"); efMark(ss, row, "state");
+  if (row.address) {
+    meta.appendChild(document.createTextNode(" · "));
+    const sa = document.createElement("span"); sa.textContent = row.address;
+    meta.appendChild(sa);
+    efMark(sa, row, "address");
+  }
+}
+function efSplitBroker(br, row) {
+  const label = br.querySelector("strong");
+  const nodes = Array.from(br.childNodes).filter(n => n !== label);
+  const text = nodes.map(n => n.textContent).join("");
+  // text like " Name — Brokerage · phone · email" or " n/a on the public listing"
+  nodes.forEach(n => n.remove());
+  const mk = (txt, f) => { const s = document.createElement("span"); s.textContent = txt; br.appendChild(s); if (f) efMark(s, row, f); return s; };
+  const nameTxt = [row.broker_name, row.brokerage].filter(Boolean).join(" — ") || "n/a";
+  mk(" ");
+  mk(nameTxt, "broker");
+  if (row.broker_phone || row.broker_email) {
+    if (row.broker_phone) { mk(" · "); mk(row.broker_phone, "phone"); }
+    if (row.broker_email) {
+      mk(" · ");
+      const a = document.createElement("a");
+      a.href = "mailto:" + row.broker_email; a.textContent = row.broker_email;
+      a.setAttribute("onclick", "event.stopPropagation()");
+      br.appendChild(a);
+      efMark(a, row, "email");
+    }
+  } else {
+    mk(" · contact n/a on the public listing");
+  }
+}
+function efDecorateTable(root) {
+  root.querySelectorAll("table.grid tbody tr[data-id]").forEach(tr => {
+    const row = findRow(tr.dataset.id);
+    if (!row) return;
+    tr.querySelectorAll("td[data-col]").forEach(td => {
+      const k = td.dataset.col;
+      if (EF_TABLE_SKIP[k]) return;
+      if (k === "pop3") { efMarkPop(td, row); if (!td.querySelector(".pop-part")) efMark(td, row, "pop3"); return; }
+      if (k === "est_value") { const b = td.querySelector("button.est-btn"); efMark(b || td, row, k); return; }
+      if (k === "market_cap") { const b = td.querySelector("button.est-cap-btn"); efMark(b || td, row, k); return; }
+      if (k === "score") { const b = td.querySelector(".score-badge"); efMark(b || td, row, k); return; }
+      if (k === "name") { const a = td.querySelector(".name") || td; efMark(a, row, k); return; }
+      const inner = td.children.length === 1 && td.children[0].tagName === "SPAN" ? td.children[0] : td;
+      efMark(inner, row, k);
+    });
+  });
+}
+
+/* Inline editing */
+let EF_ACTIVE = null;
+function efStart(el) {
+  if (EF_ACTIVE) efFinish(true);
+  const row = findRow(el.dataset.eid);
+  const f = el.dataset.ef;
+  if (!row || !f) return;
+  const raw = efRawValue(row, f);
+  EF_ACTIVE = { el, row, f, html: el.innerHTML, done: false };
+  el.innerHTML = "";
+  const inp = document.createElement("input");
+  inp.type = "text";
+  inp.className = "ef-input";
+  inp.value = raw;
+  const w = Math.max(40, Math.min(420, (raw.length + 2) * 8));
+  inp.style.width = w + "px";
+  el.appendChild(inp);
+  el.classList.add("ef-editing");
+  inp.focus();
+  inp.select();
+  inp.addEventListener("keydown", ev => {
+    ev.stopPropagation();
+    if (ev.key === "Enter") { ev.preventDefault(); efFinish(true); }
+    else if (ev.key === "Escape") { ev.preventDefault(); efFinish(false); }
+  });
+  inp.addEventListener("blur", () => { if (EF_ACTIVE && EF_ACTIVE.el === el) efFinish(true); });
+  inp.addEventListener("click", ev => ev.stopPropagation());
+  inp.addEventListener("pointerdown", ev => ev.stopPropagation());
+}
+function efParseOut(f, s) {
+  const t = String(s).trim().replace(/[%$,\s]/g, "").replace(/\u2212/g, "-");
+  if (t === "") return null;
+  const n = Number(t);
+  return isFinite(n) ? n : NaN;
+}
+function efFinish(save) {
+  const a = EF_ACTIVE;
+  if (!a || a.done) return;
+  a.done = true;
+  EF_ACTIVE = null;
+  const inp = a.el.querySelector("input.ef-input");
+  const val = inp ? inp.value : "";
+  if (!save) { render(); return; }
+  const before = efRawValue(a.row, a.f);
+  const trimmed = String(val).trim();
+  if (trimmed === String(before).trim()) { render(); return; }
+  const row = a.row, f = a.f;
+  if (f === "est_value") {
+    if (!trimmed) setValueOverride(row, null);
+    else { const n = efParseMoney(trimmed); if (n != null && n > 0) setValueOverride(row, Math.round(n)); }
+  } else if (f === "market_cap") {
+    if (!trimmed) setCapOverride(row, null);
+    else { const n = parseFloat(trimmed.replace(/%/g, "")); if (isFinite(n) && n > 0 && n < 40) setCapOverride(row, Math.round(n * 100) / 100); }
+  } else if (f === "score") {
+    if (!trimmed) setScoreOverride(row.id, null);
+    else { const n = parseFloat(trimmed); if (isFinite(n) && n >= 1 && n <= 10) setScoreOverride(row.id, Math.round(n * 10) / 10); }
+  } else if (EF_OUT[f]) {
+    if (!trimmed) efClear(row, f);
+    else {
+      const n = (f === "local_mkt_rent") ? efParseMoney(trimmed) : efParseOut(f, trimmed);
+      if (n != null && isFinite(n)) efSet(row, f, f === "dom" ? Math.round(n) : n);
+    }
+  } else {
+    if (!trimmed) {
+      // blank typed: store an explicit blank
+      efSet(row, f, "");
+    } else {
+      efSet(row, f, trimmed);
+    }
+  }
+  render();
+  renderCounts();
+}
+function efRevert(el) {
+  const row = findRow(el.dataset.eid);
+  const f = el.dataset.ef;
+  if (!row || !f) return;
+  if (f === "est_value") setValueOverride(row, null);
+  else if (f === "market_cap") setCapOverride(row, null);
+  else if (f === "score") setScoreOverride(row.id, null);
+  else efClear(row, f);
+  render();
+  renderCounts();
+}
+function efBind() {
+  const pane = byId("list");
+  if (!pane || pane.dataset.efBound) return;
+  pane.dataset.efBound = "1";
+  pane.addEventListener("click", ev => {
+    const el = ev.target.closest(".ef");
+    if (!el || !pane.contains(el)) return;
+    if (el.classList.contains("ef-editing")) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    efStart(el);
+  }, true);
+  pane.addEventListener("contextmenu", ev => {
+    const el = ev.target.closest(".ef");
+    if (!el || !pane.contains(el)) return;
+    if (!el.classList.contains("ef-edited")) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (EF_ACTIVE) { EF_ACTIVE.done = true; EF_ACTIVE = null; }
+    efRevert(el);
+  }, true);
 }
