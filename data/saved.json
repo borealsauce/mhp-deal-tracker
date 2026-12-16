@@ -40,7 +40,8 @@
       "acres": "7.23",
       "score_flags": [],
       "listed_on": "2025-05-27T13:11:13.552Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": 1
     },
     {
       "id": 1982551,
@@ -79,7 +80,8 @@
       "acres": "2.94",
       "score_flags": [],
       "listed_on": "2025-06-24T20:16:12.815Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 2186148,
@@ -120,7 +122,8 @@
         "Two-park portfolio (Cornerstone & Smith). 21 pads combined; NOI is combined."
       ],
       "listed_on": null,
-      "listed_on_source": null
+      "listed_on_source": null,
+      "rto": null
     },
     {
       "id": 2464760,
@@ -159,7 +162,8 @@
       "acres": "3.94",
       "score_flags": [],
       "listed_on": "2026-04-21T20:30:45.471Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 1471980,
@@ -198,7 +202,8 @@
       "acres": "1.32",
       "score_flags": [],
       "listed_on": "2026-05-12T22:35:31.068Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 2550939,
@@ -237,7 +242,8 @@
       "acres": "8.00",
       "score_flags": [],
       "listed_on": null,
-      "listed_on_source": null
+      "listed_on_source": null,
+      "rto": null
     },
     {
       "id": 2551491,
@@ -276,7 +282,8 @@
       "acres": "1.86",
       "score_flags": [],
       "listed_on": "2026-05-29T12:25:17.488Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 2197328,
@@ -317,7 +324,8 @@
         "Occupancy recorded as 83% (25 of 30 lots occupied per the listing description; the listing field said 100%)."
       ],
       "listed_on": "2025-10-05T16:59:02.12Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 2628170,
@@ -356,7 +364,8 @@
       "acres": "5.63",
       "score_flags": [],
       "listed_on": "2026-07-17T13:43:43.227Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 2428630,
@@ -395,7 +404,8 @@
       "acres": "31.00",
       "score_flags": [],
       "listed_on": null,
-      "listed_on_source": null
+      "listed_on_source": null,
+      "rto": null
     },
     {
       "id": 2709097,
@@ -434,7 +444,8 @@
       "acres": "7.88",
       "score_flags": [],
       "listed_on": "2026-09-16T19:02:52.256Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 2754473,
@@ -473,7 +484,8 @@
       "acres": "3.28",
       "score_flags": [],
       "listed_on": "2026-10-19T12:43:19.868Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 2737086,
@@ -512,7 +524,8 @@
       "acres": "12.18",
       "score_flags": [],
       "listed_on": "2026-10-06T21:34:02.112Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 2655774,
@@ -551,7 +564,8 @@
       "acres": "3.60",
       "score_flags": [],
       "listed_on": "2026-08-07T20:37:26.976Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 2783182,
@@ -590,7 +604,8 @@
       "acres": "3.09",
       "score_flags": [],
       "listed_on": "2026-11-11T19:18:59.118Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 2661179,
@@ -629,7 +644,8 @@
       "acres": "2.97",
       "score_flags": [],
       "listed_on": "2026-08-13T13:44:39.275Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": null
     },
     {
       "id": 2299707,
@@ -668,7 +684,8 @@
       "acres": "5.85",
       "score_flags": [],
       "listed_on": "2025-12-11T15:50:45.104Z",
-      "listed_on_source": "Crexi activatedOn"
+      "listed_on_source": "Crexi activatedOn",
+      "rto": 4
     },
     {
       "id": 2439090,
@@ -707,7 +724,8 @@
       "acres": null,
       "score_flags": [],
       "listed_on": null,
-      "listed_on_source": null
+      "listed_on_source": null,
+      "rto": null
     },
     {
       "id": 2319236,
@@ -746,7 +764,8 @@
       "acres": null,
       "score_flags": [],
       "listed_on": null,
-      "listed_on_source": null
+      "listed_on_source": null,
+      "rto": null
     },
     {
       "id": 2674868,
@@ -785,7 +804,8 @@
       "acres": null,
       "score_flags": [],
       "listed_on": null,
-      "listed_on_source": null
+      "listed_on_source": null,
+      "rto": null
     },
     {
       "id": 2567252,
@@ -824,7 +844,8 @@
       "acres": null,
       "score_flags": [],
       "listed_on": null,
-      "listed_on_source": null
+      "listed_on_source": null,
+      "rto": null
     },
     {
       "id": 2707509,
@@ -863,7 +884,8 @@
       "acres": null,
       "score_flags": [],
       "listed_on": null,
-      "listed_on_source": null
+      "listed_on_source": null,
+      "rto": null
     }
   ],
   "as_of_label": "November 22, 2026"

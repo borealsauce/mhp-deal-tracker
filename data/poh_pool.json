@@ -39,7 +39,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy under 80%",
    "poh_evidence": "Listing: 42 occupied + 35 vacant park-owned homes; serviced by city water and sewer.",
-   "acres": "9.33"
+   "acres": "9.33",
+   "rto": null
   },
   {
    "id": 2232027,
@@ -78,7 +79,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "",
-   "acres": "3.89"
+   "acres": "3.89",
+   "rto": null
   },
   {
    "id": 2745553,
@@ -117,7 +119,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "Listing: occupied POH plus 19 vacant POH across five parks; all five on city water and sewer.",
-   "acres": "15.71"
+   "acres": "15.71",
+   "rto": null
   },
   {
    "id": 2614507,
@@ -156,7 +159,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy under 80%",
    "poh_evidence": "Listing: seven vacant park-owned homes; city water and sewer.",
-   "acres": "2.06"
+   "acres": "2.06",
+   "rto": null
   },
   {
    "id": 2754368,
@@ -195,7 +199,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "",
-   "acres": "35"
+   "acres": "35",
+   "rto": null
   },
   {
    "id": 2475488,
@@ -234,7 +239,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy under 80%",
    "poh_evidence": "Listing: of the 15 occupied pads, all are POHs; city water & city sewer.",
-   "acres": "1.6"
+   "acres": "1.6",
+   "rto": null
   },
   {
    "id": 2592228,
@@ -273,7 +279,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy under 80%",
    "poh_evidence": "",
-   "acres": "10.83"
+   "acres": "10.83",
+   "rto": null
   },
   {
    "id": 2758363,
@@ -311,7 +318,8 @@
    "listed_on_source": "Crexi activatedOn",
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy under 80%",
-   "poh_evidence": ""
+   "poh_evidence": "",
+   "rto": 5
   },
   {
    "id": 2654055,
@@ -350,7 +358,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy under 80%",
    "poh_evidence": "",
-   "acres": "2.88"
+   "acres": "2.88",
+   "rto": 3
   },
   {
    "id": 2635825,
@@ -389,7 +398,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "",
-   "acres": "6"
+   "acres": "6",
+   "rto": null
   },
   {
    "id": 1913521,
@@ -428,7 +438,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy under 80%",
    "poh_evidence": "",
-   "acres": "23.12"
+   "acres": "23.12",
+   "rto": null
   },
   {
    "id": 2641870,
@@ -467,7 +478,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy under 80%",
    "poh_evidence": "",
-   "acres": "12.69"
+   "acres": "12.69",
+   "rto": null
   },
   {
    "id": 2697128,
@@ -506,7 +518,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy under 80%",
    "poh_evidence": "",
-   "acres": "3.62"
+   "acres": "3.62",
+   "rto": 1
   },
   {
    "id": 2768600,
@@ -545,7 +558,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy under 80%",
    "poh_evidence": "",
-   "acres": "9.8"
+   "acres": "9.8",
+   "rto": null
   },
   {
    "id": 2827067,
@@ -584,7 +598,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy 77% (near miss; seller financing 30% down, 6%, 5 yr; city utilities)",
    "poh_evidence": "",
-   "acres": "1.86"
+   "acres": "1.86",
+   "rto": null
   },
   {
    "id": 2658352,
@@ -622,7 +637,8 @@
    "listed_on_source": "Crexi activatedOn",
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "",
-   "poh_evidence": ""
+   "poh_evidence": "",
+   "rto": null
   },
   {
    "id": 2599719,
@@ -661,7 +677,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "",
    "poh_evidence": "Listing: significant inventory of park-owned homes included; public water & sewer.",
-   "acres": "15"
+   "acres": "15",
+   "rto": null
   },
   {
    "id": 2719492,
@@ -700,7 +717,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "Occupancy under 80%",
    "poh_evidence": "Listing: 23 vacant park-owned homes; city water and sewer.",
-   "acres": "6.49"
+   "acres": "6.49",
+   "rto": 23
   },
   {
    "id": 2714921,
@@ -739,7 +757,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "Listing: 15 rented + 17 vacant POH; public water & public sewer.",
-   "acres": "130,011"
+   "acres": "130,011",
+   "rto": null
   },
   {
    "id": 1534030,
@@ -778,7 +797,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "",
-   "acres": "5.65"
+   "acres": "5.65",
+   "rto": null
   },
   {
    "id": 2707562,
@@ -817,7 +837,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "Listing: 15 park-owned homes (also 24 long-term RVs); city water and sewer.",
-   "acres": "12.71"
+   "acres": "12.71",
+   "rto": null
   },
   {
    "id": 1722164,
@@ -856,7 +877,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "",
-   "acres": "5.5"
+   "acres": "5.5",
+   "rto": null
   },
   {
    "id": 2233684,
@@ -895,7 +917,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "",
-   "acres": "12.1"
+   "acres": "12.1",
+   "rto": null
   },
   {
    "id": 2781264,
@@ -934,7 +957,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "Listing: occupied park-owned homes + three vacant park-owned homes; city utilities.",
-   "acres": "2"
+   "acres": "2",
+   "rto": null
   },
   {
    "id": 2798505,
@@ -973,7 +997,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "",
-   "acres": "4.99"
+   "acres": "4.99",
+   "rto": null
   },
   {
    "id": 2657251,
@@ -1011,7 +1036,8 @@
    "listed_on_source": "Crexi activatedOn",
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "RV sites over 5% of spaces (about 9 of 53, or 17%)",
-   "poh_evidence": ""
+   "poh_evidence": "",
+   "rto": null
   },
   {
    "id": 2662970,
@@ -1050,7 +1076,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "RV sites over 5% of spaces (6 of 36, or 17%)",
    "poh_evidence": "",
-   "acres": "10.1"
+   "acres": "10.1",
+   "rto": 3
   },
   {
    "id": 2699591,
@@ -1089,7 +1116,8 @@
    "pool_source": "Crexi wider scrape (outside tracker buy box)",
    "buy_box_exclusion": "3-mile population ≤5,000",
    "poh_evidence": "",
-   "acres": "67,950"
+   "acres": "67,950",
+   "rto": null
   }
  ]
 }

@@ -69,6 +69,7 @@ const COLS = {
   pads: { label: "Pads", type: "pads" },
   toh: { label: "TOH", type: "num" },
   poh: { label: "POH", type: "num" },
+  rto: { label: "RTO", type: "num" },
   score: { label: "Score", type: "score" },
   cap: { label: "Cap", type: "pct" },
   occupancy: { label: "Occupancy", type: "pct" },
@@ -105,14 +106,14 @@ const COLS = {
 /* Fields shown in the sort dropdown (card and table). */
 const SORT_FIELDS = [
   "price","est_value","purchase_cap","market_cap","vs_ask","current_rent","local_mkt_rent","rent_upside","score","dom",
-  "pads","toh","poh","occupancy","cap","mkt_noi","uw_noi","uw_vs_mkt","noi","ppl","acres","pop3",
+  "pads","toh","poh","rto","occupancy","cap","mkt_noi","uw_noi","uw_vs_mkt","noi","ppl","acres","pop3",
   "city","state","name","is_new","added","mynotes","note",
   "utilities","sf_terms","status","type","missing","broker","chase",
 ];
 
-const MAIN_COLS = ["sel","status","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","current_rent","local_mkt_rent","rent_upside","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","is_new","note","mynotes","act"];
-const MISS_COLS = ["sel","chase","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","current_rent","local_mkt_rent","rent_upside","mkt_noi","uw_noi","uw_vs_mkt","missing","broker","phone","email","pads","toh","poh","score","dom","occupancy","utilities","pop3","is_new","note","mynotes","act"];
-const SAVED_COLS = ["sel","status","name","type","city","state","price","est_value","purchase_cap","market_cap","vs_ask","current_rent","local_mkt_rent","rent_upside","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","score","dom","cap","occupancy","utilities","pop3","sf_terms","note","mynotes","act"];
+const MAIN_COLS = ["sel","status","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","current_rent","local_mkt_rent","rent_upside","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","rto","score","dom","cap","occupancy","utilities","pop3","sf_terms","is_new","note","mynotes","act"];
+const MISS_COLS = ["sel","chase","name","city","state","price","est_value","purchase_cap","market_cap","vs_ask","current_rent","local_mkt_rent","rent_upside","mkt_noi","uw_noi","uw_vs_mkt","missing","broker","phone","email","pads","toh","poh","rto","score","dom","occupancy","utilities","pop3","is_new","note","mynotes","act"];
+const SAVED_COLS = ["sel","status","name","type","city","state","price","est_value","purchase_cap","market_cap","vs_ask","current_rent","local_mkt_rent","rent_upside","mkt_noi","uw_noi","uw_vs_mkt","pads","toh","poh","rto","score","dom","cap","occupancy","utilities","pop3","sf_terms","note","mynotes","act"];
 const SKIP_SORT = { sel: true, act: true };
 
 let DATA = { listings: [], saved: [], as_of_label: "" };
@@ -1043,6 +1044,7 @@ function enrichFromSaved() {
     if ((r.occupancy == null || r.occupancy === "" || String(r.occupancy).toLowerCase().startsWith("n/a")) && s.occupancy && !String(s.occupancy).toLowerCase().startsWith("n/a")) r.occupancy = s.occupancy;
     if (typeof r.toh !== "number" && typeof s.toh === "number") r.toh = s.toh;
     if (typeof r.poh !== "number" && typeof s.poh === "number") r.poh = s.poh;
+    if (typeof r.rto !== "number" && typeof s.rto === "number") r.rto = s.rto;
   });
 }
 
@@ -1468,7 +1470,7 @@ function sortValue(row, key) {
   if (key === "email") return row.broker_email || "";
   if (key === "is_new") return row.is_new ? 1 : 0;
   if (key === "score") return scoreInfo(row).value;
-  if (key === "toh" || key === "poh") return typeof row[key] === "number" ? row[key] : null;
+  if (key === "toh" || key === "poh" || key === "rto") return typeof row[key] === "number" ? row[key] : null;
   if (key === "pads" || key === "cap" || key === "occupancy") return firstNum(row[key === "pads" ? "pads" : key === "cap" ? "cap" : "occupancy"]);
   if (key === "price" || key === "pop3") return row[key];
   if (key === "est_value") {
@@ -1558,7 +1560,7 @@ function onHeaderClick(key) {
 }
 
 function defaultDir(key) {
-  return (key === "price" || key === "cap" || key === "occupancy" || key === "pop3" || key === "is_new" || key === "score" || key === "toh" || key === "poh" || key === "est_value" || key === "vs_ask" || key === "local_mkt_rent" || key === "current_rent" || key === "rent_upside" || key === "purchase_cap" || key === "market_cap" || key === "noi" || key === "mkt_noi" || key === "uw_noi" || key === "uw_vs_mkt" || key === "ppl" || key === "acres" || key === "added" || key === "dom") ? "desc" : "asc";
+  return (key === "price" || key === "cap" || key === "occupancy" || key === "pop3" || key === "is_new" || key === "score" || key === "toh" || key === "poh" || key === "rto" || key === "est_value" || key === "vs_ask" || key === "local_mkt_rent" || key === "current_rent" || key === "rent_upside" || key === "purchase_cap" || key === "market_cap" || key === "noi" || key === "mkt_noi" || key === "uw_noi" || key === "uw_vs_mkt" || key === "ppl" || key === "acres" || key === "added" || key === "dom") ? "desc" : "asc";
 }
 function clearSorts() { sorts = []; saveJSON(LS.sorts, sorts); render(); }
 function setSortMode(mode) {
@@ -1672,7 +1674,7 @@ function blendedCardHTMLBase(row) {
   // Spec column 2: park facts
   const padsTxt = dash(row.pads);
   let col2 = bcRow("Pads", esc(padsTxt));
-  if (isMhp) col2 += bcRow("TOH / POH", `${typeof row.toh === "number" ? row.toh : "—"} / ${typeof row.poh === "number" ? row.poh : "—"}`);
+  if (isMhp) col2 += bcRow("TOH / POH / RTO", `${typeof row.toh === "number" ? row.toh : "—"} / ${typeof row.poh === "number" ? row.poh : "—"} / ${typeof row.rto === "number" ? row.rto : "—"}`);
   col2 += bcRow("Occupancy", esc(dash(row.occupancy)));
   col2 += bcRow("Utilities", esc(dash(row.utilities)));
   col2 += bcRow("3 / 5 / 10-mi pop", popTripleHTML(row, false));
@@ -1682,7 +1684,7 @@ function blendedCardHTMLBase(row) {
   // Badge pills
   const chips = [];
   if (padsTxt !== "n/a") chips.push(`${esc(padsTxt)} pads`);
-  if (isMhp && (typeof row.toh === "number" || typeof row.poh === "number")) chips.push(`TOH ${typeof row.toh === "number" ? row.toh : "—"} · POH ${typeof row.poh === "number" ? row.poh : "—"}`);
+  if (isMhp && (typeof row.toh === "number" || typeof row.poh === "number" || typeof row.rto === "number")) chips.push(`TOH ${typeof row.toh === "number" ? row.toh : "—"} · POH ${typeof row.poh === "number" ? row.poh : "—"} · RTO ${typeof row.rto === "number" ? row.rto : "—"}`);
   if (dash(row.utilities) !== "n/a") chips.push(esc(row.utilities));
   if (row.pop3 != null || row.pop5 != null || row.pop10 != null) chips.push(`3/5/10-mi pop ${popTripleHTML(row, false)}`);
   const chipHTML = chips.length ? `<div class="bc-chips">${chips.map(c => `<span class="bc-chip">${c}</span>`).join("")}</div>` : "";
@@ -1769,7 +1771,7 @@ function cellHTML(row, k) {
   if (k === "phone") return esc(row.broker_phone || "n/a");
   if (k === "email") return row.broker_email ? `<a href="mailto:${esc(row.broker_email)}" onclick="event.stopPropagation()">${esc(row.broker_email)}</a>` : "n/a";
   if (k === "pads") return esc(dash(row.pads));
-  if (k === "toh" || k === "poh") return esc(countFmt(row[k]));
+  if (k === "toh" || k === "poh" || k === "rto") return esc(countFmt(row[k]));
   if (k === "score") return scoreBadgeHTML(row, "in-table");
   if (k === "dom") {
     const n = daysOnMarket(row);
@@ -1861,7 +1863,7 @@ function popupHTML(row) {
     <div class="p">${money(row.price)}</div>
     <div class="n">${esc(row.name)}</div>
     <div class="meta">${esc(row.city)}, ${esc(row.state)}</div>
-    <div class="facts"><span>${dash(row.pads)} pads</span><span>TOH ${countFmt(row.toh)}</span><span>POH ${countFmt(row.poh)}</span><span>Score ${esc(score)}</span>${daysOnMarket(row)!=null?`<span>${daysOnMarket(row)} DOM</span>`:""}${estValueInfo(row).value!=null?`<span>Est. ${esc(money(Math.round(estValueInfo(row).value)))}</span>`:""}</div>
+    <div class="facts"><span>${dash(row.pads)} pads</span><span>TOH ${countFmt(row.toh)}</span><span>POH ${countFmt(row.poh)}</span><span>RTO ${countFmt(row.rto)}</span><span>Score ${esc(score)}</span>${daysOnMarket(row)!=null?`<span>${daysOnMarket(row)} DOM</span>`:""}${estValueInfo(row).value!=null?`<span>Est. ${esc(money(Math.round(estValueInfo(row).value)))}</span>`:""}</div>
     ${miss}
     <div style="margin-top:6px"><a href="${esc(row.url)}" target="_blank" rel="noopener">Open on Crexi</a></div>
   </div>`;
@@ -2074,7 +2076,7 @@ function exportCell(row, k) {
   if (k === "broker") return [row.broker_name, row.brokerage].filter(Boolean).join(" — ");
   if (k === "phone") return row.broker_phone || "";
   if (k === "email") return row.broker_email || "";
-  if (k === "toh" || k === "poh") return row[k] == null ? "" : row[k];
+  if (k === "toh" || k === "poh" || k === "rto") return row[k] == null ? "" : row[k];
   if (k === "score") {
     const info = scoreInfo(row);
     return info.value == null ? "" : info.value;
@@ -2768,7 +2770,7 @@ function uwDefaults(row) {
   if (gross == null && occ && rent) gross = occ.n * rent * 12;
   const ev = estValueInfo(row);
   const ask = (row.price == null || row.price === "") ? null : Number(row.price);
-  return { lt, uw, rent, market, toh, poh: poh || 0, gross, vf, incUnits, noi1: uw ? uw.noi : null, cap: ev && !ev.insufficient ? ev.cap : null, ask };
+  return { row, lt, uw, rent, market, toh, poh: poh || 0, gross, vf, incUnits, noi1: uw ? uw.noi : null, cap: ev && !ev.insufficient ? ev.cap : null, ask };
 }
 
 function uwSettings(key, d) {
@@ -2790,7 +2792,25 @@ function uwSettings(key, d) {
   const ron = s.ron != null ? s.ron === "1" : adel;
   const rrate = pick("rrate", adel ? 7.25 : 0) || 0;
   const ram = pick("ram", 25) || 0;
-  return { p1: p1 == null ? 0 : p1, p1m, yrs, gm, g, mr, price, dp: dp == null ? 100 : dp, rate, term, ltype, am, ron, rrate, ram, raw: s };
+  // RTO: count defaults to the listing's rto, else the POH count the loss-to-lease build-up treats as rent-to-own.
+  const rtoD = uwRtoDefaults(d);
+  const rtoN = pick("rtoN", rtoD.n);
+  const rtoP = pick("rtoP", rtoD.pay);
+  const rtoY = s.rtoY != null ? uwNum(s.rtoY) : null;
+  return { rtoN, rtoP, rtoY, rtoD, p1: p1 == null ? 0 : p1, p1m, yrs, gm, g, mr, price, dp: dp == null ? 100 : dp, rate, term, ltype, am, ron, rrate, ram, raw: s };
+}
+
+const UW_RTO_PAY = 700; // $/mo per RTO home, the existing Adel RTO assumption ($700/mo including lot)
+function uwRtoDefaults(d) {
+  const row = d.row || {};
+  const fx = listingFacts(row);
+  let n = null;
+  if (typeof row.rto === "number") n = row.rto;
+  else if (d.lt && typeof d.lt.poh === "number") n = d.lt.poh;
+  // Existing RTO income already inside the base gross (only the loss-to-lease build-up books RTO income).
+  let incN = 0, incPay = UW_RTO_PAY;
+  if (d.lt && d.lt.poh > 0 && d.lt.poh_income > 0) { incN = d.lt.poh; incPay = d.lt.poh_income / d.lt.poh / 12; }
+  return { n, pay: Math.round(incPay * 100) / 100, incN, incPay, factsRto: fx.rto };
 }
 
 function uwRentPath(d, c) {
@@ -2829,7 +2849,17 @@ function uwProject(row) {
   for (let y = 1; y <= UW_YEARS; y++) {
     const rent = rents[y - 1];
     const delta = (rent != null && d.rent != null) ? rent - d.rent : 0;
-    const gross = d.gross + delta * units * 12 * (d.vf || 1);
+    let gross = d.gross + delta * units * 12 * (d.vf || 1);
+    // RTO income: only when RTO years is filled. Years 1..N add the RTO payments (net of any RTO income
+    // already in the base gross, so nothing is counted twice). After year N the RTO payments stop; where the
+    // base already held all-in RTO payments (loss-to-lease build-up, $700 incl. lot), those homes then pay lot rent.
+    if (c.rtoY != null && c.rtoY >= 0) {
+      const rd = c.rtoD, vf = d.vf || 1;
+      const n = c.rtoN != null ? c.rtoN : 0, pay = c.rtoP != null ? c.rtoP : 0;
+      const inc = rd.incN * rd.incPay * 12 * vf;
+      if (y <= c.rtoY) gross += n * pay * 12 * vf - inc;
+      else if (rd.incN > 0) gross += (rent != null ? n * rent * 12 * vf : 0) - inc;
+    }
     const noi = gross * (d.noi1 / d.gross);
     const gpr = d.market != null && d.toh ? d.market * d.toh * 12 : null;
     const inp = rent != null && d.toh ? rent * d.toh * 12 : null;
@@ -2975,6 +3005,9 @@ function uwPanelHTML(row) {
     + '<label class="uw-f"><span>Refinance</span>' + uwSelect(key, "ron", c.ron ? "1" : "0", [["1", "On"], ["0", "Off"]]) + '</label>'
     + uwInput(key, "rrate", "Refi Interest (%)", uwShown(s, "rrate", c.rrate || ""))
     + uwInput(key, "ram", "Refi Amortization (yrs)", uwShown(s, "ram", c.ram))
+    + uwInput(key, "rtoN", "# RTO Homes", uwShown(s, "rtoN", c.rtoN != null ? c.rtoN : ""))
+    + uwInput(key, "rtoP", "RTO Payment ($/mo/home)", uwShown(s, "rtoP", c.rtoP != null ? c.rtoP : ""))
+    + uwInput(key, "rtoY", "RTO Years", uwShown(s, "rtoY", ""))
     + '<button type="button" class="btn ghost uw-reset" data-uw-reset="' + esc(key) + '">Reset</button>'
     + '</div>';
   const avg = p.rows ? p.rows.reduce((t, r) => t + (r.coc || 0), 0) / p.rows.length : null;
@@ -3006,6 +3039,8 @@ function uwRefreshTable(key) {
     const fresh = document.createElement("div"); fresh.innerHTML = uwPanelHTML(row);
     const k = panel.querySelector(".uw-kpis"), nk = fresh.querySelector(".uw-kpis");
     if (k && nk) k.replaceWith(nk);
+    const charts = panel.querySelectorAll(".uw-chart"), ncharts = fresh.querySelectorAll(".uw-chart");
+    if (charts.length === ncharts.length) charts.forEach((ch, i) => ch.replaceWith(ncharts[i]));
     uwBindTable(panel);
   });
 }
@@ -3189,7 +3224,7 @@ function efApplyInput(row, f, v) {
     delete fx.occupied; delete fx.occupancy_pct;
     return;
   }
-  if (f === "toh" || f === "poh") {
+  if (f === "toh" || f === "poh" || f === "rto") {
     const n = blank ? null : efNum(v);
     row[f] = (n != null && /^-?\d+(\.\d+)?$/.test(String(v).trim())) ? n : (blank ? null : v);
     const fx = efFactsFor(key);
@@ -3258,7 +3293,7 @@ function efApplyAll() {
   EST.current_lot_rent = JSON.parse(JSON.stringify(EF_ORIG_CLR));
   _lmrPool = null; _lmrCache = {};
   const all = efAll();
-  const order = ["pads", "toh", "poh", "occupancy", "current_rent"];
+  const order = ["pads", "toh", "poh", "rto", "occupancy", "current_rent"];
   efRows().forEach(r => {
     const o = all[listingKey(r)];
     if (!o) return;
@@ -3325,7 +3360,7 @@ function efRawValue(row, f) {
     case "type": return row.property_type || row.type || "";
     case "missing": return (row.missing_fields || []).join(", ");
     case "is_new": return row.is_new ? "New" : "Seen";
-    case "toh": case "poh": return row[f] == null ? "" : String(row[f]);
+    case "toh": case "poh": case "rto": return row[f] == null ? "" : String(row[f]);
     default: { const v = row[f]; return v == null ? "" : String(v); }
   }
 }
@@ -3376,8 +3411,8 @@ function efWrapCard(row, html) {
     const k = ((r.querySelector(".bc-k") || {}).textContent || "").trim();
     const v = r.querySelector(".bc-v");
     if (!v) return;
-    if (k === "TOH / POH") {
-      efSplitPair(v, row, "toh", "poh");
+    if (k === "TOH / POH / RTO") {
+      efSplitPair(v, row, "toh", "poh", "rto");
       return;
     }
     if (k === "3 / 5 / 10-mi pop") { efMarkPop(v, row); return; }
@@ -3389,7 +3424,7 @@ function efWrapCard(row, html) {
     const t = ch.textContent.trim();
     let m;
     if (/ pads$/.test(t)) { efWrapText(ch, row, "pads", /^(.+?)( pads)$/); return; }
-    m = t.match(/^TOH (.*) · POH (.*)$/);
+    m = t.match(/^TOH (.*) · POH (.*) · RTO (.*)$/);
     if (m) { efSplitChipToh(ch, row); return; }
     if (t === String(row.utilities || "").trim()) efMark(ch, row, "utilities");
   });
@@ -3430,29 +3465,30 @@ function efWrapText(el, row, f, re) {
   el.appendChild(document.createTextNode(m[2]));
   efMark(s, row, f);
 }
-function efSplitPair(v, row, fa, fb) {
-  const t = v.textContent;
-  const i = t.indexOf(" / ");
-  if (i < 0) return;
-  const a = t.slice(0, i), b = t.slice(i + 3);
+function efSplitPair(v, row, ...fields) {
+  const parts = v.textContent.split(" / ");
+  if (parts.length !== fields.length) return;
   v.textContent = "";
-  const sa = document.createElement("span"); sa.textContent = a;
-  const sb = document.createElement("span"); sb.textContent = b;
-  v.appendChild(sa); v.appendChild(document.createTextNode(" / ")); v.appendChild(sb);
-  efMark(sa, row, fa); efMark(sb, row, fb);
+  parts.forEach((p, i) => {
+    if (i) v.appendChild(document.createTextNode(" / "));
+    const sp = document.createElement("span");
+    sp.textContent = p.trim();
+    v.appendChild(sp);
+    efMark(sp, row, fields[i]);
+  });
 }
 function efSplitChipToh(ch, row) {
   const t = ch.textContent.trim();
-  const m = t.match(/^TOH (.*) · POH (.*)$/);
+  const m = t.match(/^TOH (.*) · POH (.*) · RTO (.*)$/);
   if (!m) return;
   ch.textContent = "";
-  ch.appendChild(document.createTextNode("TOH "));
-  const sa = document.createElement("span"); sa.textContent = m[1];
-  ch.appendChild(sa);
-  ch.appendChild(document.createTextNode(" · POH "));
-  const sb = document.createElement("span"); sb.textContent = m[2];
-  ch.appendChild(sb);
-  efMark(sa, row, "toh"); efMark(sb, row, "poh");
+  [["TOH ", m[1], "toh"], [" · POH ", m[2], "poh"], [" · RTO ", m[3], "rto"]].forEach(([lab, val, f]) => {
+    ch.appendChild(document.createTextNode(lab));
+    const sp = document.createElement("span");
+    sp.textContent = val;
+    ch.appendChild(sp);
+    efMark(sp, row, f);
+  });
 }
 function efMarkPop(container, row) {
   container.querySelectorAll(".pop-part").forEach(p => efMark(p, row, p.dataset.pop));
