@@ -600,12 +600,13 @@
       "listing_status": "Active (For Sale)",
       "toh": 33,
       "poh": null,
-      "noi": null,
+      "noi": "$174,973",
       "acres": "3.09",
       "score_flags": [],
       "listed_on": "2026-11-11T19:18:59.118Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI"
     },
     {
       "id": 2661179,
@@ -640,12 +641,13 @@
       "listing_status": "Active (For Sale)",
       "toh": 0,
       "poh": 26,
-      "noi": null,
+      "noi": "$172,282",
       "acres": "2.97",
       "score_flags": [],
       "listed_on": "2026-08-13T13:44:39.275Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI"
     },
     {
       "id": 2299707,
@@ -760,12 +762,13 @@
       "listing_status": "Active (For Sale)",
       "toh": null,
       "poh": null,
-      "noi": null,
+      "noi": "$121,081",
       "acres": null,
       "score_flags": [],
       "listed_on": null,
       "listed_on_source": null,
-      "rto": null
+      "rto": null,
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI"
     },
     {
       "id": 2674868,
@@ -800,12 +803,13 @@
       "listing_status": "Active (For Sale)",
       "toh": null,
       "poh": null,
-      "noi": null,
+      "noi": "$149,940",
       "acres": null,
       "score_flags": [],
       "listed_on": null,
       "listed_on_source": null,
-      "rto": null
+      "rto": null,
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI"
     },
     {
       "id": 2567252,
@@ -840,12 +844,13 @@
       "listing_status": "Active (For Sale)",
       "toh": null,
       "poh": null,
-      "noi": null,
+      "noi": "$119,880",
       "acres": null,
       "score_flags": [],
       "listed_on": null,
       "listed_on_source": null,
-      "rto": null
+      "rto": null,
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI"
     },
     {
       "id": 2707509,
