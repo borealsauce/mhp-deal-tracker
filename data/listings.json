@@ -75,7 +75,9 @@
       "poh": null,
       "listed_on": "2026-10-06T21:34:02.112Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$216,275",
+      "noi_source": "Earlier Crexi saved-details pull (data/crexi_saved_details.csv, NOI $216,275); not in current public listing text; OM requires sign-in"
     },
     {
       "id": 2620322,
@@ -367,7 +369,9 @@
       "poh": 12,
       "listed_on": "2026-10-19T12:43:19.868Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$204,980",
+      "noi_source": "Listing page: 'NOI: $204,980' (highlights); gross revenue $236,880"
     },
     {
       "id": 2811304,
@@ -475,7 +479,9 @@
       "poh": null,
       "listed_on": "2026-06-26T15:58:35.756Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$90,928",
+      "noi_source": "Listing page: 'an NOI of $90,928'"
     },
     {
       "id": 2519424,
@@ -509,7 +515,9 @@
       "poh": 27,
       "listed_on": "2026-05-20T04:53:28.256Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$262,500",
+      "noi_source": "Listing page: '$262,500 NOI' (highlights); $414,000 scheduled gross annual income; 11% cap"
     },
     {
       "id": 2668876,
@@ -729,7 +737,9 @@
       "poh": null,
       "listed_on": "2026-10-07T18:41:41.808Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$145,080",
+      "noi_source": "Listing page: 'in-place NOI of approximately $145,080' and an 8.3% cap rate at the $2,050,000 list price"
     },
     {
       "id": 2641452,
@@ -836,7 +846,9 @@
       "poh": null,
       "listed_on": "2026-11-19T16:21:21.698Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$68,475",
+      "noi_source": "Listing page: 'NOI of $68,474.52' (rounded)"
     },
     {
       "id": 2621069,
@@ -978,7 +990,9 @@
       "poh": 13,
       "listed_on": "2026-11-20T20:02:24.629Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": 4
+      "rto": 4,
+      "noi": "$132,388",
+      "noi_source": "Listing page: 'generating $132,388 in NOI annually'"
     },
     {
       "id": 2755942,
@@ -1049,7 +1063,9 @@
       "poh": null,
       "listed_on": "2025-12-11T15:50:45.104Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": 4
+      "rto": 4,
+      "noi": "$65,268",
+      "noi_source": "Earlier Crexi saved-details pull (data/crexi_saved_details.csv, NOI $65,268); not in current public listing text; OM requires sign-in"
     },
     {
       "id": 2624265,
@@ -2144,7 +2160,9 @@
       "poh": 5,
       "listed_on": "2026-06-11T15:58:37.129Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$131,000",
+      "noi_source": "Listing page: 'net income exceeding $131,000 annually'"
     },
     {
       "id": 2786978,
@@ -2252,7 +2270,9 @@
       "poh": 7,
       "listed_on": "2026-10-23T15:42:01.014Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": 1
+      "rto": 1,
+      "noi": "$156,425",
+      "noi_source": "Listing page: 'Offered at $2,075,000 with a 7.50% cap rate and $156,425 NOI'"
     },
     {
       "id": 2607650,
@@ -2554,7 +2574,9 @@
       "poh": null,
       "listed_on": "2026-10-16T16:31:34.637Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$91,057",
+      "noi_source": "Listing page: 'Net income after all expenses is $91,057'"
     },
     {
       "id": 2735728,
