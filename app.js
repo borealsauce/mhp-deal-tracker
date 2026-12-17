@@ -1616,6 +1616,12 @@ function bcRow(k, v, title) {
 }
 function bcDash(title) { return `<span class="bc-na"${title ? ` title="${esc(title)}"` : ""}>—</span>`; }
 
+function dealTitleHTML(row) {
+  const name = esc(row.name || "");
+  const url = row && row.url != null ? String(row.url).trim() : "";
+  if (!url) return name;
+  return `<a href="${esc(url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${name}</a>`;
+}
 function blendedCardHTML(row) {
   return efWrapCard(row, blendedCardHTMLBase(row));
 }
@@ -1681,14 +1687,6 @@ function blendedCardHTMLBase(row) {
   if (row.acres) col2 += bcRow("Acres", esc(row.acres));
   if (row.sf_terms) col2 += bcRow("Seller financing", esc(row.sf_terms));
 
-  // Badge pills
-  const chips = [];
-  if (padsTxt !== "n/a") chips.push(`${esc(padsTxt)} pads`);
-  if (isMhp && (typeof row.toh === "number" || typeof row.poh === "number" || typeof row.rto === "number")) chips.push(`TOH ${typeof row.toh === "number" ? row.toh : "—"} · POH ${typeof row.poh === "number" ? row.poh : "—"} · RTO ${typeof row.rto === "number" ? row.rto : "—"}`);
-  if (dash(row.utilities) !== "n/a") chips.push(esc(row.utilities));
-  if (row.pop3 != null || row.pop5 != null || row.pop10 != null) chips.push(`3/5/10-mi pop ${popTripleHTML(row, false)}`);
-  const chipHTML = chips.length ? `<div class="bc-chips">${chips.map(c => `<span class="bc-chip">${c}</span>`).join("")}</div>` : "";
-
   const sf = String(row.sf_terms || "");
   const sfYes = row.sf === "A" && row.group !== "seller_financing";
   const dom = daysOnMarket(row);
@@ -1703,7 +1701,7 @@ function blendedCardHTMLBase(row) {
     <div class="bc-head">
       ${scoreBadgeHTML(row, "bc-score")}
       <div class="bc-title">
-        <h3><a href="${esc(row.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(row.name)}</a></h3>
+        <h3>${dealTitleHTML(row)}</h3>
         <div class="meta">${loc}</div>
       </div>
       <div class="bc-badges">${pills(row)}${sfYes ? `<span class="pill sf bc-sf">Seller financing</span>` : ""}</div>
@@ -1715,7 +1713,6 @@ function blendedCardHTMLBase(row) {
       <div class="bc-data">
         <div class="bc-tiles">${askTile}${estTile}${vsTile}${upTile}</div>
         <div class="bc-specs"><div class="bc-col">${col1}</div><div class="bc-col">${col2}</div></div>
-        ${chipHTML}
       </div>
     </div>
     ${uwPanelHTML(row)}
@@ -1762,7 +1759,7 @@ function tableHTML(rows) {
 function cellHTML(row, k) {
   if (k === "status") return statusSelect(row.id, "status");
   if (k === "chase") return statusSelect(row.id, "chase");
-  if (k === "name") return `<div class="name"><a href="${esc(row.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(row.name)}</a></div>`;
+  if (k === "name") return `<div class="name">${dealTitleHTML(row)}</div>`;
   if (k === "price") return `<span class="p"><span class="ask-price">${money(row.price)}</span>${askCapSuffixHTML(row, true)}</span>`;
   if (k === "pop3") return popTripleHTML(row, true);
   if (k === "is_new") return row.is_new ? "New" : "Seen";
@@ -1861,7 +1858,7 @@ function popupHTML(row) {
   const miss = (row.missing_fields || []).length ? `<div class="missing-line"><strong>Missing:</strong> ${esc(row.missing_fields.join(", "))}</div>` : "";
   return `<div class="popup">
     <div class="p">${money(row.price)}</div>
-    <div class="n">${esc(row.name)}</div>
+    <div class="n">${dealTitleHTML(row)}</div>
     <div class="meta">${esc(row.city)}, ${esc(row.state)}</div>
     <div class="facts"><span>${dash(row.pads)} pads</span><span>TOH ${countFmt(row.toh)}</span><span>POH ${countFmt(row.poh)}</span><span>RTO ${countFmt(row.rto)}</span><span>Score ${esc(score)}</span>${daysOnMarket(row)!=null?`<span>${daysOnMarket(row)} DOM</span>`:""}${estValueInfo(row).value!=null?`<span>Est. ${esc(money(Math.round(estValueInfo(row).value)))}</span>`:""}</div>
     ${miss}
@@ -3143,7 +3140,7 @@ function uwRenderSelected() {
   const row = selectedId != null ? findRow(selectedId) : null;
   if (!row || !isMhpRow(row)) { if (box) box.remove(); return; }
   if (!box) { box = document.createElement("div"); box.id = "uwSelected"; pane.appendChild(box); }
-  box.innerHTML = '<div class="uw-selname">' + esc(row.name) + '</div>' + uwPanelHTML(row);
+  box.innerHTML = '<div class="uw-selname">' + dealTitleHTML(row) + '</div>' + uwPanelHTML(row);
   uwBindAll(box);
 }
 
@@ -3378,7 +3375,7 @@ const EF_CARD_LABELS = {
   "Avg local mkt rent": "local_mkt_rent", "Marketed NOI": "mkt_noi", "UW NOI": "uw_noi", "Cap": "cap", "Type": "type",
   "Pads": "pads", "Occupancy": "occupancy", "Utilities": "utilities", "Acres": "acres", "Seller financing": "sf_terms",
 };
-const EF_TABLE_SKIP = { sel: 1, act: 1, status: 1, chase: 1, mynotes: 1 };
+const EF_TABLE_SKIP = { sel: 1, act: 1, status: 1, chase: 1, mynotes: 1, name: 1 };
 function efMark(el, row, f) {
   if (!el) return;
   el.classList.add("ef");
@@ -3419,17 +3416,6 @@ function efWrapCard(row, html) {
     const f = EF_CARD_LABELS[k];
     if (f) efMark(efValueTarget(v), row, f);
   });
-  root.querySelectorAll(".bc-chip").forEach(ch => {
-    if (ch.querySelector(".pop-part")) { efMarkPop(ch, row); return; }
-    const t = ch.textContent.trim();
-    let m;
-    if (/ pads$/.test(t)) { efWrapText(ch, row, "pads", /^(.+?)( pads)$/); return; }
-    m = t.match(/^TOH (.*) · POH (.*) · RTO (.*)$/);
-    if (m) { efSplitChipToh(ch, row); return; }
-    if (t === String(row.utilities || "").trim()) efMark(ch, row, "utilities");
-  });
-  const h3 = root.querySelector(".bc-title h3");
-  if (h3) efMark(h3, row, "name");
   const meta = root.querySelector(".bc-title .meta");
   if (meta) efSplitMeta(meta, row);
   const dom = root.querySelector(".bc-dom");
@@ -3454,17 +3440,6 @@ function efWrapCard(row, html) {
   d.appendChild(root.cloneNode(true));
   return d.innerHTML;
 }
-function efWrapText(el, row, f, re) {
-  const t = el.textContent;
-  const m = t.match(re);
-  if (!m) return;
-  el.textContent = "";
-  const s = document.createElement("span");
-  s.textContent = m[1];
-  el.appendChild(s);
-  el.appendChild(document.createTextNode(m[2]));
-  efMark(s, row, f);
-}
 function efSplitPair(v, row, ...fields) {
   const parts = v.textContent.split(" / ");
   if (parts.length !== fields.length) return;
@@ -3475,19 +3450,6 @@ function efSplitPair(v, row, ...fields) {
     sp.textContent = p.trim();
     v.appendChild(sp);
     efMark(sp, row, fields[i]);
-  });
-}
-function efSplitChipToh(ch, row) {
-  const t = ch.textContent.trim();
-  const m = t.match(/^TOH (.*) · POH (.*) · RTO (.*)$/);
-  if (!m) return;
-  ch.textContent = "";
-  [["TOH ", m[1], "toh"], [" · POH ", m[2], "poh"], [" · RTO ", m[3], "rto"]].forEach(([lab, val, f]) => {
-    ch.appendChild(document.createTextNode(lab));
-    const sp = document.createElement("span");
-    sp.textContent = val;
-    ch.appendChild(sp);
-    efMark(sp, row, f);
   });
 }
 function efMarkPop(container, row) {
@@ -3549,7 +3511,6 @@ function efDecorateTable(root) {
         if (ac) efMark(ac, row, "ask_cap");
         return;
       }
-      if (k === "name") { const a = td.querySelector(".name") || td; efMark(a, row, k); return; }
       const inner = td.children.length === 1 && td.children[0].tagName === "SPAN" ? td.children[0] : td;
       efMark(inner, row, k);
     });
@@ -3562,7 +3523,7 @@ function efStart(el) {
   if (EF_ACTIVE) efFinish(true);
   const row = findRow(el.dataset.eid);
   const f = el.dataset.ef;
-  if (!row || !f) return;
+  if (!row || !f || f === "name") return;
   const raw = efRawValue(row, f);
   EF_ACTIVE = { el, row, f, html: el.innerHTML, done: false };
   el.innerHTML = "";
@@ -3647,6 +3608,7 @@ function efBind() {
   pane.addEventListener("click", ev => {
     const el = ev.target.closest(".ef");
     if (!el || !pane.contains(el)) return;
+    if (el.dataset.ef === "name") return;
     if (el.classList.contains("ef-editing")) return;
     ev.preventDefault();
     ev.stopPropagation();
@@ -3655,6 +3617,7 @@ function efBind() {
   pane.addEventListener("contextmenu", ev => {
     const el = ev.target.closest(".ef");
     if (!el || !pane.contains(el)) return;
+    if (el.dataset.ef === "name") return;
     if (!el.classList.contains("ef-edited")) return;
     ev.preventDefault();
     ev.stopPropagation();
