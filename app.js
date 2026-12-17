@@ -163,7 +163,8 @@ function setScoreOverride(id, v) {
 
 function money(p) {
   if (p == null || p === "") return "Unpriced";
-  return "$" + Number(p).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  const n = Number(p);
+  return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
 }
 function moneyCompact(p) {
   if (p == null || p === "" || isNaN(Number(p))) return "Unpriced";
@@ -267,8 +268,11 @@ function deletedInUniverse() {
 function parseMoneyish(s) {
   if (s == null || s === "") return null;
   if (typeof s === "number" && !isNaN(s)) return s;
-  const m = String(s).replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
-  return m ? parseFloat(m[0]) : null;
+  const str = String(s).replace(/,/g, "").trim();
+  const m = str.match(/\d+(?:\.\d+)?/);
+  if (!m) return null;
+  const neg = /^[-\u2212(]/.test(str) || /^\$\s*[-\u2212]/.test(str) || /^\(.*\)$/.test(str);
+  return (neg ? -1 : 1) * parseFloat(m[0]);
 }
 function isMhpRow(row) {
   if (row && row.saved_group && row.saved_group !== "MHP") return false;
@@ -553,8 +557,8 @@ function statedNoi(row) {
   const facts = listingFacts(row);
   const fromFacts = facts.noi != null ? Number(facts.noi) : null;
   const fromRow = parseMoneyish(row && row.noi);
-  if (fromRow != null && fromRow > 0) return { noi: fromRow, detail: "Stated NOI " + money(fromRow), confidence: "high" };
-  if (fromFacts != null && fromFacts > 0) return { noi: fromFacts, detail: facts.noi_source || ("Stated NOI " + money(fromFacts) + " (from listing text)"), confidence: "high" };
+  if (fromRow != null && fromRow !== 0) return { noi: fromRow, detail: "Stated NOI " + money(fromRow), confidence: "high" };
+  if (fromFacts != null && fromFacts !== 0) return { noi: fromFacts, detail: facts.noi_source || ("Stated NOI " + money(fromFacts) + " (from listing text)"), confidence: "high" };
   return null;
 }
 function derivedNoi(row) {
@@ -683,7 +687,7 @@ function underwrittenNoi(row) {
 }
 
 function noiCompareInfo(row) {
-  const stated = isMhpRow(row) ? statedNoi(row) : null;
+  const stated = statedNoi(row);
   const uw = underwrittenNoi(row);
   let mkt = stated ? stated.noi : null;
   let uwv = uw ? uw.noi : null;
