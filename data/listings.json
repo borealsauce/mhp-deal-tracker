@@ -450,7 +450,9 @@
       "poh": null,
       "listed_on": "2026-10-29T22:50:31.35Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$225,947",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2602126,
@@ -1347,7 +1349,9 @@
       "poh": 12,
       "listed_on": "2026-03-09T16:08:39.626Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$150,373",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2783182,
@@ -1752,7 +1756,9 @@
       "poh": 18,
       "listed_on": "2025-05-02T17:44:30.747Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$196,489",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2746636,
@@ -1830,7 +1836,9 @@
       "poh": null,
       "listed_on": "2026-03-18T17:15:29.805Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$93,986",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2685238,
@@ -1900,7 +1908,9 @@
       "poh": 4,
       "listed_on": "2026-02-02T15:12:08.898Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": 8
+      "rto": 8,
+      "noi": "$105,174",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 1304610,
@@ -1973,7 +1983,9 @@
       "poh": null,
       "listed_on": "2026-10-29T18:41:59.967Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$72,001",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2328297,
@@ -2127,7 +2139,9 @@
       "poh": 9,
       "listed_on": "2026-05-27T18:46:29.306Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$152,000",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2738724,
@@ -2163,7 +2177,9 @@
       "poh": null,
       "listed_on": "2026-10-07T19:52:59.394Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$74,561",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2567509,
@@ -2242,7 +2258,9 @@
       "poh": null,
       "listed_on": "2026-11-16T16:54:47.33Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$104,004",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2740809,
@@ -2353,7 +2371,9 @@
       "poh": null,
       "listed_on": "2026-07-20T07:09:26.754Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$143,974",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2320430,
@@ -2393,7 +2413,9 @@
       "poh": null,
       "listed_on": "2026-01-14T21:32:27.112Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$80,049",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2745663,
@@ -2429,7 +2451,9 @@
       "poh": null,
       "listed_on": "2026-10-13T21:29:09.064Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$58,843",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2031181,
@@ -2579,7 +2603,9 @@
       "poh": 0,
       "listed_on": "2026-09-29T19:07:41.472Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$65,733",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2749095,
@@ -2654,7 +2680,9 @@
       "poh": 22,
       "listed_on": "2026-10-05T21:21:38.948Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$158,752",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     },
     {
       "id": 2144594,
@@ -2767,7 +2795,9 @@
       "poh": 13,
       "listed_on": "2026-08-30T02:15:34.921Z",
       "listed_on_source": "Crexi activatedOn",
-      "rto": null
+      "rto": null,
+      "noi": "$103,100",
+      "noi_source": "Crexi listing/OM: seller-stated in-place NOI (lowest in-place figure)"
     }
   ]
 }
