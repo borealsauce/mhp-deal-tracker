@@ -612,9 +612,34 @@ body.card-l .card-media.bc-photo { width: 280px; }
 .bc-data { flex: 1; min-width: 0; padding: 12px 14px 12px; }
 .bc-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .bc-tile { background: #f6f8fa; border: 1px solid #eef1f4; border-radius: 9px; padding: 7px 10px; min-width: 0; }
+.bc-tile:has(> .bc-tv > .vs-cap-suffix) { container-type: inline-size; }
 .bc-tk { font-size: 11px; color: #6b7280; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bc-tv { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.25; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .bc-tv .vs-ask, .bc-tv .rent-up { font-size: 18px; }
+/* Value vs ask: "+68% / 10.0% cap", same slash pattern as the Ask tile.
+   The percentage stays the tile's normal size. The cap shrinks slightly in a narrow tile and wraps as one unit instead of breaking mid-number. */
+.bc-tv:has(> .vs-cap-suffix) {
+  align-items: baseline;
+  column-gap: 0.32em;
+  row-gap: 1px;
+}
+.vs-cap-suffix {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.32em;
+  white-space: nowrap;
+  max-width: 100%;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.25;
+  font-size: clamp(14px, 7.2cqi, 1em);
+}
+.bc-tv .vs-cap { font-weight: 800; white-space: nowrap; color: inherit; }
+.bc-tv .vs-cap.est-edited {
+  font-weight: 700;
+  color: #4c2fb0;
+  padding: 0 4px;
+}
 .bc-tv .est-btn { font-size: 18px; font-weight: 800; padding: 0; }
 .bc-tv .reset-est { font-size: 11px; }
 .bc-na { color: #9aa3ad; font-weight: 700; }
