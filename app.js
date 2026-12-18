@@ -1023,6 +1023,25 @@ function vsAskLabel(info) {
   const sign = n > 0 ? "+" : "";
   return sign + (Math.abs(n) >= 10 ? n.toFixed(0) : n.toFixed(1)) + "%";
 }
+/* Cap rate actually used for Est. value (override, else market comps). One decimal when the hundredths digit is 0. */
+function vsCapPct(n) {
+  const x = Number(n);
+  if (!isFinite(x) || x <= 0) return null;
+  const rounded = Math.round(x * 100) / 100;
+  let s = rounded.toFixed(2);
+  if (s.endsWith("0")) s = rounded.toFixed(1);
+  return s;
+}
+/* "+68% / 10.0% cap" — percentage stays the editable figure; cap sits beside it. No suffix when the percentage is blank. */
+function vsAskTileHTML(ev) {
+  const vsCls = ev.edited ? "edited" : (ev.color || "");
+  let html = `<span class="vs-ask ${vsCls}" title="${esc(ev.tooltip)}">${esc(vsAskLabel(ev))}</span>`;
+  const capTxt = (ev.vsAsk == null || !isFinite(Number(ev.vsAsk))) ? null : vsCapPct(ev.cap);
+  if (!capTxt) return html;
+  const capCls = ev.capOverride != null ? "vs-cap est-edited" : "vs-cap";
+  html += `<span class="vs-cap-suffix"><span class="ask-sep">/</span><span class="${capCls}" title="${esc(ev.tooltip)}">${esc(capTxt)}% cap</span></span>`;
+  return html;
+}
 function pctLabel(n, digits) {
   if (n == null || isNaN(n)) return "—";
   const d = digits == null ? 1 : digits;
@@ -1650,8 +1669,7 @@ function blendedCardHTMLBase(row) {
   let estTile, vsTile;
   if (ok) {
     estTile = tile("Est. value", `${confDot(ev.confidence)}<button type="button" class="est-btn bc-edit${ev.edited ? " est-edited" : ""}" data-value-edit="${esc(key)}" title="${esc(ev.tooltip)}" onclick="event.stopPropagation()">${esc(moneyCompact(ev.value))}</button>${ev.edited ? ` <span class="edited-mark">edited</span>` : ""}${resetBtn}`);
-    const vsCls = ev.edited ? "edited" : (ev.color || "");
-    vsTile = tile("Value vs ask", `<span class="vs-ask ${vsCls}" title="${esc(ev.tooltip)}">${esc(vsAskLabel(ev))}</span>`);
+    vsTile = tile("Value vs ask", vsAskTileHTML(ev));
   } else {
     estTile = tile("Est. value", bcDash(ev.tooltip));
     vsTile = tile("Value vs ask", bcDash(ev.tooltip));
